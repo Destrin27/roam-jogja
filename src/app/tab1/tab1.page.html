@@ -1,0 +1,97 @@
+<ion-content [fullscreen]="true">
+  <section class="ringkasan">
+    <h1>Jelajah Jogja</h1>
+    <div class="statistik" aria-label="Ringkasan kunjungan">
+      <div class="stat">
+        <span class="label">LOKASI</span>
+        <strong class="data-mono">{{ semua.length }}</strong>
+      </div>
+      <div class="stat">
+        <span class="label">DIKUNJUNGI</span>
+        <strong class="data-mono">{{ jumlahDicap }}</strong>
+      </div>
+      <div class="stat level">
+        <span class="label">LEVEL</span>
+        <strong>{{ pangkat }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <ion-searchbar class="cari" placeholder="Cari lokasi atau deskripsi" [(ngModel)]="kataKunci" [debounce]="150"></ion-searchbar>
+
+  <ion-segment class="saring" [scrollable]="true" [(ngModel)]="filterKategori">
+    <ion-segment-button value="semua"><ion-label>Semua</ion-label></ion-segment-button>
+    <ion-segment-button *ngFor="let k of kategori" [value]="k.id"><ion-label>{{ k.label }}</ion-label></ion-segment-button>
+  </ion-segment>
+
+  <div class="daftar">
+    <ng-container *ngIf="loading">
+      <ion-skeleton-text *ngFor="let n of [1, 2, 3]" [animated]="true" class="sk"></ion-skeleton-text>
+    </ng-container>
+
+    <article class="tempat" *ngFor="let w of hasil" [style.--aksen]="warna(w.category)" [class.dikunjungi]="sudah(w)"
+             role="button" tabindex="0" (click)="terpilih = w" (keyup.enter)="terpilih = w">
+      <ion-icon class="kategori-ikon" [name]="ikon(w.category)" aria-hidden="true"></ion-icon>
+      <div class="isi">
+        <h2>{{ w.name }}</h2>
+        <p>{{ w.description }}</p>
+        <div class="baris-meta">
+          <span class="kategori">{{ label(w.category) }}</span>
+          <span *ngIf="w.rating" class="rating">{{ w.rating }}/5</span>
+          <span class="koordinat data-mono">{{ w.coordinates }}</span>
+        </div>
+      </div>
+      <div class="status-kunjungan">
+        @if (sudah(w)) {
+          <span class="status sudah">
+            <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+            Sudah dikunjungi
+          </span>
+          <time class="tanggal">{{ tanggal(w) }}</time>
+        } @else {
+          <span class="status belum">Belum dikunjungi</span>
+        }
+      </div>
+    </article>
+
+    <div class="kosong" *ngIf="!loading && semua.length === 0">
+      <h2>Belum ada tempat wisata</h2>
+      <p>Impor {{ jumlahSeed }} tempat awal, atau tambahkan sendiri dengan tombol +.</p>
+      <ion-button color="primary" (click)="impor()">Impor data awal</ion-button>
+    </div>
+    <div class="kosong" *ngIf="!loading && semua.length > 0 && hasil.length === 0">
+      <p>Tidak ada tempat yang cocok. Ubah kata kunci atau kategori.</p>
+    </div>
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button color="secondary" routerLink="/formwisata" aria-label="Tambah tempat">
+      <ion-icon name="add"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+
+  <ion-modal [isOpen]="!!terpilih" (didDismiss)="terpilih = null" [initialBreakpoint]="0.65" [breakpoints]="[0, 0.65, 0.95]">
+    <ng-template>
+      <ion-content class="ion-padding detail" *ngIf="terpilih as w">
+        <span class="lencana" [style.--aksen]="warna(w.category)">{{ label(w.category) }}</span>
+        <h2>{{ w.name }}</h2>
+        <p>{{ w.description }}</p>
+        <p class="koordinat">{{ w.coordinates }}</p>
+
+        <ion-button *ngIf="!sudah(w)" expand="block" color="secondary" [disabled]="sedangCap" (click)="cap(w)">
+          <ion-spinner *ngIf="sedangCap" name="dots"></ion-spinner>
+          <span *ngIf="!sedangCap">Catat kunjungan</span>
+        </ion-button>
+        <p class="syarat" *ngIf="!sudah(w)">Kamu harus berada dalam radius {{ radius }} m dari tempat ini.</p>
+        <p class="sudah" *ngIf="sudah(w)">Dikunjungi pada {{ tanggal(w) }}.</p>
+
+        <ion-button expand="block" color="primary" (click)="bukaPeta(w)">Lihat di peta</ion-button>
+        <ion-button expand="block" fill="outline" [href]="rute(w)" target="_blank" rel="noopener">Buka rute di Google Maps</ion-button>
+        <div class="baris">
+          <ion-button fill="clear" (click)="ubah(w)">Ubah</ion-button>
+          <ion-button fill="clear" color="danger" (click)="hapus(w)">Hapus</ion-button>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

@@ -1,0 +1,44 @@
+// Theme tokens for the field-survey interface.
+:root {
+  --ion-color-primary: #20364d;
+  --ion-color-primary-rgb: 32, 54, 77;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #1c2f44;
+  --ion-color-primary-tint: #364a5f;
+
+  --ion-color-secondary: #a66d2f;
+  --ion-color-secondary-rgb: 166, 109, 47;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #925f29;
+  --ion-color-secondary-tint: #af7b44;
+
+  --ion-color-tertiary: #5d6a71;
+  --ion-color-tertiary-rgb: 93, 106, 113;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #525d63;
+  --ion-color-tertiary-tint: #6d797f;
+
+  --ion-background-color: #f4f2ec;
+  --ion-text-color: #26343d;
+  --ion-font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --app-paper: #f4f2ec;
+  --app-surface: #ffffff;
+  --app-ink: #26343d;
+  --app-muted: #657078;
+  --app-line: #d8d5cc;
+  --app-accent: #a66d2f;
+  --app-font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --app-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --app-space-1: 4px;
+  --app-space-2: 8px;
+  --app-space-3: 12px;
+  --app-space-4: 16px;
+  --app-space-5: 24px;
+  --app-radius-sm: 4px;
+  --app-radius-md: 6px;
+  --app-shadow: 0 1px 3px rgba(32, 54, 77, 0.08);
+}

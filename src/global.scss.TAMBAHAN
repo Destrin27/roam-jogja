@@ -1,0 +1,37 @@
+/* 1) Baris @import url font ini harus berada PALING ATAS global.scss */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap');
+
+/* 2) Sisanya tempel di bagian paling bawah global.scss */
+
+// leaflet css (dari modul Acara 4)
+@import "leaflet/dist/leaflet.css";
+
+// Pola parang: garis diagonal tipis di atas warna wulung
+.parang {
+  background-color: var(--ion-color-primary);
+  background-image:
+    repeating-linear-gradient(135deg, rgba(242, 182, 50, 0.16) 0 2px, transparent 2px 22px),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 22px);
+}
+
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+
+// Pin peta (divIcon di luar komponen, jadi stylenya harus global)
+.pin-wrap { background: none; border: 0; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+
+.popup-wisata {
+  min-width: 170px;
+  strong { display: block; font-family: var(--font-display); font-size: 15px; }
+  p { margin: 2px 0 8px; color: #55607a; }
+  .aksi { display: flex; gap: 6px; }
+  .aksi a, .aksi button {
+    flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid #1b2b4b33;
+    background: #fff; color: #1b2b4b; font: inherit; font-size: 13px; text-align: center;
+    text-decoration: none; cursor: pointer;
+  }
+  .aksi .hapus { color: #b5452e; }
+}
+
+.popup-wisata .aksi { flex-wrap: wrap; }
+.popup-wisata .aksi .stempel { flex: 1 1 100%; background: #1b2b4b; color: #fff; }
+.popup-wisata .aksi .stempel:disabled { opacity: 0.6; cursor: default; }

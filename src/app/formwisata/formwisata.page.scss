@@ -1,0 +1,11 @@
+#petaform {
+  width: 100%;
+  height: clamp(320px, 48vh, 480px);
+  border-bottom: 1px solid var(--app-line);
+  background: var(--app-paper);
+}
+.petunjuk { margin: 8px 16px 12px; color: var(--app-muted); font-size: 0.78rem; line-height: 1.4; }
+ion-item { --background: var(--app-surface); --padding-start: 0; --inner-padding-end: 0; --border-color: var(--app-line); }
+.coordinate-input { font-family: var(--app-font-mono); font-variant-numeric: tabular-nums; }
+ion-range { --bar-background: var(--app-line); --bar-background-active: var(--ion-color-primary); --knob-background: var(--ion-color-primary); }
+.simpan { margin-top: 18px; --border-radius: var(--app-radius-sm); }

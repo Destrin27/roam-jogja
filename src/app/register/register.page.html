@@ -1,0 +1,39 @@
+<ion-content [fullscreen]="true">
+  <div class="layar">
+    <div class="merek">
+      <h1>Buat akun</h1>
+      <p>Riwayat kunjunganmu tersimpan di akun ini.</p>
+    </div>
+
+    <ion-card>
+      <ion-card-content>
+        <ion-item>
+          <ion-input type="email" label="Email" labelPlacement="stacked" placeholder="nama@email.com"
+                     [(ngModel)]="email"></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-input type="password" label="Kata sandi" labelPlacement="stacked" placeholder="Minimal 6 karakter"
+                     [(ngModel)]="password">
+            <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+          </ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-input type="password" label="Ulangi kata sandi" labelPlacement="stacked" placeholder="Ketik ulang"
+                     [(ngModel)]="confirmPassword" (keyup.enter)="register()">
+            <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+          </ion-input>
+        </ion-item>
+
+        @if (errorMessage) {
+          <p class="form-error" role="alert">{{ errorMessage }}</p>
+        }
+
+        <ion-button expand="block" color="primary" [disabled]="memuat" (click)="register()">
+          <ion-spinner *ngIf="memuat" name="dots"></ion-spinner>
+          <span *ngIf="!memuat">Daftar</span>
+        </ion-button>
+        <ion-button expand="block" fill="clear" routerLink="/login">Sudah punya akun? Masuk</ion-button>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>

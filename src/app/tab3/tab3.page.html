@@ -1,0 +1,48 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary" class="parang"><ion-title>Profil</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>Pembuat</ion-card-subtitle>
+      <ion-card-title>Nama Lengkap</ion-card-title>
+    </ion-card-header>
+    <ion-card-content class="identitas">
+      <div><span>NIM</span><strong>24/000000/SV/00000</strong></div>
+      <div><span>Kelas</span><strong>A</strong></div>
+      <div><span>Departemen</span><strong>Teknologi Kebumian</strong></div>
+      <div><span>Universitas</span><strong>Universitas Gadjah Mada</strong></div>
+    </ion-card-content>
+  </ion-card>
+
+  <ion-card>
+    <ion-card-header>
+      <ion-card-subtitle>Level</ion-card-subtitle>
+      <ion-card-title>{{ pangkat }}</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <div class="angka-kunjungan">
+        <strong class="data-mono">{{ jumlahDicap }}</strong>
+        <span>dari <b class="data-mono">{{ tempat.length }}</b> lokasi dikunjungi</span>
+      </div>
+      <p class="level">{{ pangkat }}</p>
+    </ion-card-content>
+  </ion-card>
+
+  <ion-card>
+    <ion-card-header><ion-card-subtitle>Pengaturan kunjungan</ion-card-subtitle></ion-card-header>
+    <ion-card-content>
+      <ion-toggle [(ngModel)]="pengaturan.modeDemo" labelPlacement="start" justify="space-between">Mode demo</ion-toggle>
+      <p class="catatan">Saat mati, kunjungan hanya bisa dicatat dalam radius {{ radius }} m dari tempat. Nyalakan hanya saat presentasi.</p>
+    </ion-card-content>
+  </ion-card>
+
+  <ion-card>
+    <ion-card-header><ion-card-subtitle>Akun</ion-card-subtitle></ion-card-header>
+    <ion-card-content>
+      Masuk sebagai {{ email }}
+      <ion-button expand="block" fill="outline" color="danger" class="keluar" (click)="keluar()">Keluar</ion-button>
+    </ion-card-content>
+  </ion-card>
+</ion-content>

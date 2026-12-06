@@ -1,0 +1,47 @@
+#peta { height: 100%; width: 100%; background: var(--app-paper); }
+
+.filter-bar {
+  position: absolute; top: 50px; left: 8px; right: 8px; z-index: 1100;
+  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  padding-bottom: 3px;
+  &::-webkit-scrollbar { display: none; }
+  ion-chip {
+    flex: none;
+    height: 30px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--app-line);
+    border-radius: var(--app-radius-sm);
+    background: var(--app-surface);
+    color: var(--app-ink);
+    font-size: 0.7rem;
+  }
+  ion-chip:not([outline]) { border-color: var(--ion-color-primary); background: var(--ion-color-primary); color: #fff; }
+}
+.titik { width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; display: inline-block; }
+.map-info {
+  position: absolute;
+  z-index: 1000;
+  left: 72px;
+  right: 10px;
+  bottom: 18px;
+  display: grid;
+  gap: 2px;
+  max-width: calc(100% - 82px);
+  padding: 7px 9px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-sm);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--app-muted);
+  font-size: 0.68rem;
+  box-shadow: var(--app-shadow);
+}
+.map-kicker { color: var(--app-ink); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.07em; }
+
+ion-fab-button { --border-radius: var(--app-radius-md); --box-shadow: var(--app-shadow); }
+
+@media (max-width: 380px) {
+  .filter-bar { left: 6px; right: 6px; }
+  .filter-bar ion-chip { padding: 0 6px; }
+  .map-info { bottom: 12px; }
+}

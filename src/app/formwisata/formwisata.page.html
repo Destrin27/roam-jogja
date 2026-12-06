@@ -1,0 +1,44 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary" class="parang">
+    <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/maps"></ion-back-button></ion-buttons>
+    <ion-title>{{ edit ? 'Ubah tempat' : 'Tambah tempat' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div id="petaform"></div>
+  <p class="petunjuk">Pilih titik pada peta atau geser penanda. Koordinat disimpan hingga 6 desimal.</p>
+
+  <div class="ion-padding-horizontal ion-padding-bottom">
+    <ion-item>
+      <ion-input label="Nama tempat" labelPlacement="floating" [(ngModel)]="form.name" maxlength="60"></ion-input>
+    </ion-item>
+
+    <ion-item>
+      <ion-select label="Kategori" labelPlacement="floating" interface="popover" [(ngModel)]="form.category" (ionChange)="ubahWarnaPin()">
+        <ion-select-option *ngFor="let k of kategori" [value]="k.id">{{ k.label }}</ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <ion-item>
+      <ion-textarea label="Deskripsi" labelPlacement="floating" [(ngModel)]="form.description"
+                    [autoGrow]="true" rows="3" maxlength="240" [counter]="true"></ion-textarea>
+    </ion-item>
+
+    <ion-item>
+      <ion-input class="coordinate-input data-mono" label="Koordinat" labelPlacement="stacked" [value]="form.coordinates" readonly></ion-input>
+    </ion-item>
+
+    <ion-item lines="none">
+      <ion-label position="stacked">Penilaianmu (0 = belum dinilai)</ion-label>
+      <ion-range aria-label="Penilaian" [(ngModel)]="form.rating" [min]="0" [max]="5" [step]="1" [snaps]="true" [pin]="true">
+        <ion-label slot="start">0</ion-label>
+        <ion-label slot="end">5</ion-label>
+      </ion-range>
+    </ion-item>
+
+    <ion-button expand="block" color="primary" class="simpan" (click)="simpan()">
+      {{ edit ? 'Simpan perubahan' : 'Simpan tempat' }}
+    </ion-button>
+  </div>
+</ion-content>

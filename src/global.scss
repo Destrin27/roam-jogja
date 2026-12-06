@@ -1,0 +1,93 @@
+/* Core CSS required for Ionic components to work properly */
+@import "@ionic/angular/css/core.css";
+
+/* Basic CSS for apps built with Ionic */
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/display.css";
+
+/* Optional CSS utils */
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
+
+/* Mode gelap dimatikan supaya tampilan selalu terang */
+/* @import "@ionic/angular/css/palettes/dark.system.css"; */
+
+// leaflet css (dari modul Acara 4)
+@import "leaflet/dist/leaflet.css";
+
+.parang {
+  background-color: var(--ion-color-primary);
+  background-image: none;
+  border-bottom: 2px solid var(--app-accent);
+}
+
+html, body, ion-app {
+  font-family: var(--app-font-sans);
+}
+
+ion-content { --background: var(--app-paper); }
+
+h1, h2, h3 {
+  color: var(--app-ink);
+  font-family: var(--app-font-sans);
+  letter-spacing: -0.015em;
+}
+
+ion-card {
+  margin: 12px;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-md);
+  box-shadow: none;
+}
+
+.data-mono {
+  font-family: var(--app-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+// Pin peta (divIcon di luar komponen, jadi stylenya harus global)
+.pin-wrap { background: none; border: 0; }
+
+.popup-wisata {
+  min-width: 190px;
+  strong { display: block; color: var(--app-ink); font-size: 14px; line-height: 1.35; }
+  p { margin: 3px 0 8px; color: var(--app-muted); font-size: 12px; }
+  .koordinat { font-family: var(--app-font-mono); font-variant-numeric: tabular-nums; }
+  .aksi { display: flex; gap: 4px; flex-wrap: wrap; }
+  .aksi a, .aksi button {
+    flex: 1; min-height: 34px; padding: 6px 8px; border-radius: var(--app-radius-sm);
+    border: 1px solid var(--app-line); background: var(--app-surface);
+    color: var(--ion-color-primary); font: inherit; font-size: 12px; text-align: center;
+    text-decoration: none; cursor: pointer;
+  }
+  .aksi .hapus { color: #9b3f32; }
+  .aksi .stempel { flex: 1 1 100%; border-color: var(--ion-color-primary); background: var(--ion-color-primary); color: #fff; }
+  .aksi .stempel:disabled { opacity: 0.65; cursor: default; }
+}
+
+.leaflet-bar,
+.leaflet-control-layers,
+.leaflet-control-scale-line {
+  border: 1px solid var(--app-line) !important;
+  border-radius: var(--app-radius-sm) !important;
+  box-shadow: var(--app-shadow) !important;
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  color: var(--ion-color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

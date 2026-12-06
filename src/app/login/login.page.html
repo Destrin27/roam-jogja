@@ -1,0 +1,33 @@
+<ion-content [fullscreen]="true">
+  <div class="layar">
+    <div class="merek">
+      <h1>Jelajah Jogja</h1>
+      <p>Panduan wisata Kota Yogyakarta</p>
+    </div>
+
+    <ion-card>
+      <ion-card-content>
+        <ion-item>
+          <ion-input type="email" label="Email" labelPlacement="stacked" placeholder="nama@email.com"
+                     [(ngModel)]="email"></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-input type="password" label="Kata sandi" labelPlacement="stacked" placeholder="Kata sandimu"
+                     [(ngModel)]="password" (keyup.enter)="login()">
+            <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+          </ion-input>
+        </ion-item>
+
+        @if (errorMessage) {
+          <p class="form-error" role="alert">{{ errorMessage }}</p>
+        }
+
+        <ion-button expand="block" color="primary" [disabled]="memuat" (click)="login()">
+          <ion-spinner *ngIf="memuat" name="dots"></ion-spinner>
+          <span *ngIf="!memuat">Masuk</span>
+        </ion-button>
+        <ion-button expand="block" fill="clear" routerLink="/register">Belum punya akun? Daftar</ion-button>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>

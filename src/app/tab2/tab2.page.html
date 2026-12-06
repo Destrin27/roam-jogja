@@ -1,0 +1,26 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary" class="parang"><ion-title>Rencana perjalanan</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-accordion-group class="timeline" [multiple]="false" value="Hari 1">
+    <ion-accordion *ngFor="let h of rencana; let i = index" [value]="h.hari">
+      <ion-item slot="header" class="hari-header">
+        <span class="nomor-hari data-mono" slot="start">{{ i + 1 }}</span>
+        <ion-label>
+          <span class="label-hari">{{ h.hari }}</span>
+          <p>{{ h.judul }}</p>
+        </ion-label>
+      </ion-item>
+      <div class="daftar-rencana" slot="content">
+        <ion-item *ngFor="let t of h.tempat; let j = index" lines="none" class="agenda-item">
+          <span class="urutan data-mono" slot="start">{{ j + 1 }}</span>
+          <ion-label class="ion-text-wrap">
+            <h2>{{ t.nama }}</h2>
+            <p>{{ t.catatan }}</p>
+          </ion-label>
+        </ion-item>
+      </div>
+    </ion-accordion>
+  </ion-accordion-group>
+</ion-content>

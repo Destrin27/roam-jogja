@@ -1,0 +1,31 @@
+import { Wisata } from './wisata.model';
+
+// Koordinat perkiraan. Cek ulang di halaman Ubah (geser pin) sebelum dipakai di responsi.
+export const SEED_WISATA: Wisata[] = [
+  { name: 'Keraton Yogyakarta', category: 'budaya', coordinates: '-7.8053,110.3642',
+    description: 'Kompleks istana Sultan dan pusat tradisi Jawa yang masih hidup hingga sekarang.' },
+  { name: 'Taman Sari', category: 'budaya', coordinates: '-7.8100,110.3594',
+    description: 'Bekas taman istana dengan kolam pemandian, lorong, dan bangunan Sumur Gumuling.' },
+  { name: 'Tugu Yogyakarta', category: 'terbuka', coordinates: '-7.7828,110.3671',
+    description: 'Monumen ikonik di sumbu filosofi Yogyakarta, tempat foto favorit saat malam.' },
+  { name: 'Jalan Malioboro', category: 'belanja', coordinates: '-7.7929,110.3658',
+    description: 'Jalan utama pusat kota untuk berjalan kaki, belanja oleh-oleh, dan jajan.' },
+  { name: 'Alun-Alun Kidul', category: 'terbuka', coordinates: '-7.8117,110.3639',
+    description: 'Lapangan di selatan Keraton dengan sepasang beringin kembar dan tradisi masangin.' },
+  { name: 'Museum Benteng Vredeburg', category: 'budaya', coordinates: '-7.8004,110.3663',
+    description: 'Benteng masa kolonial yang kini menjadi museum sejarah perjuangan bangsa.' },
+  { name: 'Taman Pintar', category: 'edukasi', coordinates: '-7.8005,110.3680',
+    description: 'Taman sains dengan wahana dan peraga interaktif untuk belajar sambil bermain.' },
+  { name: 'Titik Nol Kilometer', category: 'terbuka', coordinates: '-7.8014,110.3647',
+    description: 'Persimpangan pusat kota yang dikelilingi bangunan bersejarah dan ruang duduk terbuka.' },
+  { name: 'Pasar Beringharjo', category: 'belanja', coordinates: '-7.7983,110.3660',
+    description: 'Pasar tradisional tertua di kota ini, terkenal dengan batik dan jajanan pasar.' },
+  { name: 'Museum Sonobudoyo', category: 'budaya', coordinates: '-7.8010,110.3631',
+    description: 'Museum yang menyimpan koleksi budaya Jawa, seperti wayang, keris, dan topeng.' },
+  { name: 'Kebun Binatang Gembira Loka', category: 'edukasi', coordinates: '-7.8056,110.3968',
+    description: 'Kebun binatang dan taman rekreasi keluarga di sisi timur kota.' },
+  { name: 'Kotagede', category: 'budaya', coordinates: '-7.8289,110.3987',
+    description: 'Kawasan kota lama bekas pusat Mataram Islam, dikenal dengan kerajinan perak.' },
+  { name: 'Prawirotaman', category: 'kuliner', coordinates: '-7.8174,110.3687',
+    description: 'Kawasan kafe, restoran, dan penginapan yang ramai dikunjungi wisatawan.' },
+];

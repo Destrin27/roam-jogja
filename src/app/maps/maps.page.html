@@ -1,0 +1,32 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary" class="parang">
+  <ion-title>Peta lokasi</ion-title>
+    <ion-buttons slot="end">
+      <ion-button routerLink="/formwisata" aria-label="Tambah tempat">
+        <ion-icon slot="icon-only" name="add-circle-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" [scrollY]="false">
+  <div id="peta"></div>
+
+  <div class="filter-bar">
+    <ion-chip [outline]="filter !== 'semua'" color="primary" (click)="setFilter('semua')">Semua</ion-chip>
+    <ion-chip *ngFor="let k of kategori" [outline]="filter !== k.id" color="primary" (click)="setFilter(k.id)">
+      <span class="titik" [style.background]="k.warna"></span><span>{{ k.label }}</span>
+    </ion-chip>
+  </div>
+
+  <div class="map-info">
+    <span class="map-kicker">KOTA YOGYAKARTA</span>
+    <span>Pilih penanda untuk rincian lokasi.</span>
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="start">
+    <ion-fab-button color="secondary" (click)="cariPosisi()" aria-label="Lokasi saya">
+      <ion-icon name="locate"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>
