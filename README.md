@@ -1,4 +1,4 @@
-<div align="center">
+ <div align="center">
   <img src="src/assets/logo-lencana.svg" alt="Logo Roam Jogja" width="160">
   <h1>ROAM JOGJA</h1>
   <p><strong>Explore Yogyakarta.</strong></p>
@@ -139,8 +139,8 @@ npm install -g @ionic/cli
 Ganti alamat berikut dengan URL repository GitHub project:
 
 ```bash
-git clone https://github.com/<pemilik>/<repository>.git
-cd <repository>
+git clone https://github.com/Destrin27/roam-jogja.git
+cd roam-jogja
 npm install
 ```
 
@@ -172,7 +172,7 @@ Perintah tersebut menjalankan aplikasi untuk diuji melalui browser. Akses fitur 
 
 ## 8. Repository
 
-**Tautan GitHub:** [PERLU DIISI: URL repository GitHub]
+**Tautan GitHub:** https://github.com/Destrin27/roam-jogja
 
 ---
 
