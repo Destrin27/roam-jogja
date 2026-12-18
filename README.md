@@ -19,9 +19,9 @@
 - [3. Komponen Pembangun Produk](#3-komponen-pembangun-produk)
 - [4. Sumber Data](#4-sumber-data)
 - [5. Tangkapan Layar Komponen Penting Produk](#5-tangkapan-layar-komponen-penting-produk)
-- [6. Cara Menjalankan Aplikasi](#6-cara-menjalankan-aplikasi)
-- [7. Identitas Pengembang](#7-identitas-pengembang)
-- [8. Repository](#8-repository)
+- [6. Identitas Pengembang](#6-identitas-pengembang)
+- [7. Repository](#7-repository)
+- [8. Website Aplikasi](#8-website-aplikasi)
 
 ## 1. Nama Produk
 
@@ -29,13 +29,11 @@
 
 ## 2. Deskripsi Produk
 
-Informasi mengenai tempat wisata tersebar di berbagai media, sedangkan pengunjung tetap perlu mencocokkan deskripsi destinasi dengan lokasi geografisnya. Panduan konvensional seperti daftar cetak atau informasi yang terpisah dari peta juga kurang praktis untuk mencari tempat berdasarkan kategori, membandingkan lokasi, dan merencanakan urutan kunjungan.
+Roam Jogja – Explore Yogyakarta merupakan aplikasi eksplorasi destinasi wisata berbasis peta digital yang dikembangkan untuk membantu pengguna menemukan, mengenal, dan merencanakan kunjungan ke berbagai destinasi wisata di Kota Yogyakarta. Aplikasi ini mengintegrasikan informasi destinasi dengan peta interaktif sehingga pengguna dapat menjelajahi lokasi wisata dan menyusun perjalanan dalam satu platform.
 
-Roam Jogja dikembangkan sebagai aplikasi eksplorasi destinasi wisata yang menghubungkan informasi tempat dengan koordinatnya melalui peta interaktif. Aplikasi menyediakan daftar destinasi, pencarian, filter kategori, tampilan detail, dan akses ke peta sehingga pengguna dapat mengenali lokasi dalam konteks geografisnya.
+Roam Jogja menyediakan fitur utama berupa pencarian dan filter destinasi, pemetaan lokasi wisata, detail informasi tempat, pengelolaan destinasi, dokumentasi foto, pencatatan kunjungan berbasis lokasi, serta perencanaan perjalanan. Aplikasi juga dilengkapi profil dan level penjelajah untuk mendokumentasikan aktivitas eksplorasi pengguna.
 
-Cakupan data awal yang disertakan dalam source berpusat pada **Kota Yogyakarta**. Daftar tersebut mencakup tempat seperti Keraton Yogyakarta, Malioboro, Taman Sari, Kotagede, dan Gembira Loka. Koordinat pada data awal diberi catatan sebagai perkiraan di dalam source; pengguna dapat meninjau dan mengubah titiknya melalui formulir peta. Karena asal dan validasi data awal belum dicantumkan, informasi tersebut perlu diverifikasi sebelum digunakan sebagai rujukan perjalanan.
-
-Aplikasi ditujukan bagi wisatawan yang ingin menjelajahi destinasi Kota Yogyakarta serta pengguna yang ingin mencatat dan mengatur perjalanan secara mandiri. Dibandingkan panduan konvensional yang statis, Roam Jogja menggabungkan pencarian, peta, informasi destinasi, dokumentasi foto, pencatatan kunjungan, dan rencana perjalanan dalam satu antarmuka. Data destinasi yang dibuat atau diperbarui pengguna dapat tersinkron melalui Firebase.
+Aplikasi ini ditujukan bagi wisatawan lokal maupun luar daerah yang ingin mengeksplorasi Kota Yogyakarta, serta pengguna yang ingin mengatur perjalanan dan mendokumentasikan pengalaman wisatanya secara mandiri. Dalam implementasinya, Roam Jogja dibangun menggunakan Ionic, Angular, Leaflet, dan Firebase untuk mendukung antarmuka aplikasi, pemetaan digital, autentikasi, serta penyimpanan dan sinkronisasi data.
 
 ### Fitur utama
 
@@ -118,48 +116,7 @@ Folder `docs/` telah berisi tangkapan layar aplikasi yang dirujuk di bawah.
 |---|---|
 | ![Halaman perencanaan perjalanan wisata](docs/rencana.png) | ![Halaman profil penjelajah](docs/profil.png) |
 
-**Catatan sebelum repository dipublikasikan:** samarkan alamat email yang terlihat pada tangkapan layar login dan profil. Tangkapan layar detail saat ini menunjukkan galeri kosong; ganti `docs/detail.png` dengan tangkapan yang menampilkan dokumentasi foto jika bagian galeri ingin didemonstrasikan secara visual.
-
-## 6. Cara Menjalankan Aplikasi
-
-### Prasyarat
-
-- Node.js dan npm dengan versi yang kompatibel dengan Angular 22.
-- Ionic CLI.
-- Akses ke konfigurasi Firebase milik project yang akan digunakan.
-
-Pasang Ionic CLI bila belum tersedia:
-
-```bash
-npm install -g @ionic/cli
-```
-
-### Clone dan instalasi
-
-Ganti alamat berikut dengan URL repository GitHub project:
-
-```bash
-git clone https://github.com/Destrin27/roam-jogja.git
-cd roam-jogja
-npm install
-```
-
-### Konfigurasi Firebase
-
-1. Siapkan project Firebase dan aktifkan metode autentikasi **Email/Password**.
-2. Siapkan Firebase Realtime Database dan sesuaikan aturan aksesnya dengan struktur data pada bagian [Arsitektur penyimpanan Firebase](#arsitektur-penyimpanan-firebase).
-3. Isi konfigurasi aplikasi Firebase pada `src/environments/environment.ts` untuk pengembangan dan `src/environments/environment.prod.ts` untuk build produksi, menggunakan konfigurasi project Firebase milik Anda.
-4. Jangan menaruh kredensial server atau rahasia administratif di repository. Jangan menggunakan konfigurasi pengembangan sebagai pengganti pengaturan produksi.
-
-### Menjalankan server pengembangan
-
-```bash
-ionic serve
-```
-
-Perintah tersebut menjalankan aplikasi untuk diuji melalui browser. Akses fitur yang memerlukan lokasi dengan izin Geolocation aktif pada browser/perangkat.
-
-## 7. Identitas Pengembang
+## 6. Identitas Pengembang
 
 | Informasi | Keterangan |
 |---|---|
@@ -170,9 +127,15 @@ Perintah tersebut menjalankan aplikasi untuk diuji melalui browser. Akses fitur 
 | Mata Kuliah | Pemrograman Geospasial Perangkat Bergerak (PGPBL) |
 | Kegiatan | Produk Akhir Responsi Praktikum PGPBL 2026 |
 
-## 8. Repository
+## 7. Repository
 
 **Tautan GitHub:** https://github.com/Destrin27/roam-jogja
+
+## 8. Website Aplikasi
+
+**Roam Jogja – Explore Yogyakarta:** https://roam-jogja.web.app
+
+Aplikasi dapat diakses secara online melalui browser menggunakan tautan tersebut.
 
 ---
 
