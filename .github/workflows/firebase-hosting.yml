@@ -1,0 +1,42 @@
+
+name: Deploy Roam Jogja to Firebase
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Angular app
+        run: npm run build
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/502390405196/locations/global/workloadIdentityPools/github-actions/providers/github-actions
+          service_account: github-actions-deploy@responsi-pgpbl-b2b38.iam.gserviceaccount.com
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Deploy to Firebase Hosting
+        run: npx firebase-tools deploy --only hosting:roam --project responsi-pgpbl-b2b38 --non-interactive

@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "responsi-pgpbl-b2b38"
+  },
+  "targets": {
+    "responsi-pgpbl-b2b38": {
+      "hosting": {
+        "roam": [
+          "roam-jogja"
+        ],
+        "default": [
+          "responsi-pgpbl-b2b38"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

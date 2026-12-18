@@ -3,7 +3,7 @@
 import { ChangeDetectorRef, Component, NgZone, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
-import * as L from 'leaflet';
+import L from 'leaflet';
 import 'leaflet.markercluster';
 import { Subscription } from 'rxjs';
 import { DataService, FotoTempat } from '../data.service';
