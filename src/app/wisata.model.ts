@@ -7,6 +7,7 @@ export interface Wisata {
   category: KategoriId;
   description: string;
   rating?: number; // 0 = belum dinilai
+  cover?: string;
 }
 
 export interface KategoriMeta {
@@ -18,10 +19,10 @@ export interface KategoriMeta {
 
 export const KATEGORI: KategoriMeta[] = [
   { id: 'budaya',  label: 'Budaya',  warna: '#B5452E', ikon: 'library-outline' },
-  { id: 'terbuka', label: 'Terbuka', warna: '#2F6B5E', ikon: 'leaf-outline' },
+  { id: 'terbuka', label: 'Terbuka', warna: '#3E8E5A', ikon: 'leaf-outline' },
   { id: 'belanja', label: 'Belanja', warna: '#D99A0B', ikon: 'bag-handle-outline' },
-  { id: 'kuliner', label: 'Kuliner', warna: '#7A3E8E', ikon: 'restaurant-outline' },
-  { id: 'edukasi', label: 'Edukasi', warna: '#2A6FB5', ikon: 'school-outline' },
+  { id: 'kuliner',  label: 'Kuliner',  warna: '#8A4F7D', ikon: 'restaurant-outline' },
+  { id: 'edukasi',  label: 'Edukasi',  warna: '#2F7BA8', ikon: 'school-outline' },
 ];
 
 export function getKategori(id: string): KategoriMeta {

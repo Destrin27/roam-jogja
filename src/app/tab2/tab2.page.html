@@ -1,26 +1,225 @@
 <ion-header class="ion-no-border">
-  <ion-toolbar color="primary" class="parang"><ion-title>Rencana perjalanan</ion-title></ion-toolbar>
+  <ion-toolbar class="parang"><ion-title>Rencana perjalanan</ion-title></ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-accordion-group class="timeline" [multiple]="false" value="Hari 1">
-    <ion-accordion *ngFor="let h of rencana; let i = index" [value]="h.hari">
-      <ion-item slot="header" class="hari-header">
-        <span class="nomor-hari data-mono" slot="start">{{ i + 1 }}</span>
-        <ion-label>
-          <span class="label-hari">{{ h.hari }}</span>
-          <p>{{ h.judul }}</p>
-        </ion-label>
-      </ion-item>
-      <div class="daftar-rencana" slot="content">
-        <ion-item *ngFor="let t of h.tempat; let j = index" lines="none" class="agenda-item">
-          <span class="urutan data-mono" slot="start">{{ j + 1 }}</span>
-          <ion-label class="ion-text-wrap">
-            <h2>{{ t.nama }}</h2>
-            <p>{{ t.catatan }}</p>
-          </ion-label>
-        </ion-item>
+<ion-content [fullscreen]="true" class="rencana-page">
+  <ion-segment class="mode-rencana" [(ngModel)]="mode" aria-label="Pilih jenis rencana">
+    <ion-segment-button value="mine"><ion-label>Rencana saya</ion-label></ion-segment-button>
+    <ion-segment-button value="sample"><ion-label>Contoh</ion-label></ion-segment-button>
+  </ion-segment>
+
+  @if (mode === 'mine') {
+    @if (loading) {
+      <div class="skeleton-rencana" aria-label="Memuat rencana">
+        <ion-skeleton-text [animated]="true"></ion-skeleton-text>
+        <ion-skeleton-text [animated]="true"></ion-skeleton-text>
       </div>
-    </ion-accordion>
-  </ion-accordion-group>
+    } @else if (plan.days.length === 0) {
+      <section class="keadaan-kosong">
+        <ion-icon name="map-outline" aria-hidden="true"></ion-icon>
+        <h2>Belum ada rencana</h2>
+        <p>Tambahkan hari dan susun tempat yang ingin kamu kunjungi.</p>
+        <ion-button expand="block" color="primary" (click)="tambahHari()">Hari baru</ion-button>
+        <ion-button expand="block" fill="outline" color="secondary" (click)="bukaBuatOtomatis()">Buat otomatis</ion-button>
+      </section>
+    } @else {
+      <ion-accordion-group class="timeline" [multiple]="true">
+        @for (hari of plan.days; track $index; let i = $index) {
+          <ion-accordion [value]="'hari-' + i">
+            <ion-item slot="header" class="hari-header">
+              <span class="nomor-hari data-mono" slot="start">{{ i + 1 }}</span>
+              <ion-label>
+                <span class="label-hari">HARI {{ i + 1 }}</span>
+                <div class="ringkasan-hari">
+                  <span>{{ ringkasan(hari).jumlahTempat }} tempat</span>
+                  <span>{{ jarakTampilan(ringkasan(hari).totalJarak) }}</span>
+                  <span>{{ waktuTampilan(ringkasan(hari).estimasiMenit) }}</span>
+                </div>
+                <p class="progres">{{ ringkasan(hari).jumlahDikunjungi }} dari {{ ringkasan(hari).jumlahTempat }} dikunjungi</p>
+              </ion-label>
+              <ion-icon slot="end" name="chevron-down-outline" aria-hidden="true"></ion-icon>
+            </ion-item>
+            <div class="isi-hari" slot="content">
+              @if (hari.placeKeys.length > 0) {
+                <ion-reorder-group [disabled]="false" (ionItemReorder)="urutkanTempat($event, i)">
+                  @for (key of hari.placeKeys; track key; let j = $index) {
+                    @if (tempatDenganKey(key); as place) {
+                      <ion-item class="agenda-item" lines="none">
+                        <img class="agenda-cover" slot="start" [src]="fotoRencana(place)" [alt]="'Foto sampul ' + place.name">
+                        <span class="urutan data-mono" slot="start">{{ j + 1 }}</span>
+                        <ion-label class="ion-text-wrap">
+                          <h2>{{ place.name }}</h2>
+                          <p>{{ place.description }}</p>
+                        </ion-label>
+                        <ion-button slot="end" fill="clear" color="danger" class="hapus-tempat"
+                                    [attr.aria-label]="'Hapus ' + place.name"
+                                    (click)="hapusTempat(i, key)">
+                          <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
+                        </ion-button>
+                        <ion-reorder slot="end" aria-label="Geser untuk mengurutkan"></ion-reorder>
+                      </ion-item>
+                    } @else {
+                      <ion-item class="agenda-item" lines="none">
+                        <span class="urutan data-mono" slot="start">{{ j + 1 }}</span>
+                        <ion-label class="ion-text-wrap"><h2>Tempat tidak tersedia</h2></ion-label>
+                        <ion-button slot="end" fill="clear" color="danger" class="hapus-tempat"
+                                    aria-label="Hapus tempat yang tidak tersedia" (click)="hapusTempat(i, key)">
+                          <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
+                        </ion-button>
+                        <ion-reorder slot="end"></ion-reorder>
+                      </ion-item>
+                    }
+                  }
+                </ion-reorder-group>
+              } @else {
+                <p class="hari-kosong">Belum ada tempat di hari ini.</p>
+              }
+              <div class="aksi-hari">
+                <ion-button fill="outline" color="primary" size="small" (click)="lihatPeta(hari)">
+                  <ion-icon slot="start" name="map-outline"></ion-icon>Lihat di peta
+                </ion-button>
+                <ion-button fill="outline" color="secondary" size="small" (click)="bukaTambahTempat(i)">
+                  <ion-icon slot="start" name="add-outline"></ion-icon>Tambah tempat
+                </ion-button>
+                <ion-button fill="clear" color="danger" size="small" (click)="hapusHari(i)">
+                  <ion-icon slot="start" name="trash-outline"></ion-icon>Hapus hari
+                </ion-button>
+              </div>
+            </div>
+          </ion-accordion>
+        }
+      </ion-accordion-group>
+      <div class="aksi-bawah">
+        <ion-button expand="block" fill="outline" color="primary" (click)="tambahHari()">
+          <ion-icon slot="start" name="add-outline"></ion-icon>Hari baru
+        </ion-button>
+        <ion-button expand="block" fill="clear" color="secondary" (click)="bukaBuatOtomatis()">Buat otomatis</ion-button>
+      </div>
+    }
+  } @else {
+    <p class="pengantar-contoh">Contoh rute tiga hari. Salin satu hari untuk memulai rencanamu.</p>
+    <ion-accordion-group class="timeline contoh-timeline" [multiple]="true">
+      @for (hari of rencana; track hari.hari; let i = $index) {
+        <ion-accordion [value]="hari.hari">
+          <ion-item slot="header" class="hari-header">
+            <span class="nomor-hari data-mono" slot="start">{{ i + 1 }}</span>
+            <ion-label>
+              <span class="label-hari">{{ hari.hari }}</span>
+              <p class="judul-contoh">{{ hari.judul }}</p>
+            </ion-label>
+            <ion-icon slot="end" name="chevron-down-outline" aria-hidden="true"></ion-icon>
+          </ion-item>
+          <div class="isi-hari" slot="content">
+            @for (tempat of hari.tempat; track tempat.nama; let j = $index) {
+              <ion-item class="agenda-item" lines="none">
+                <img class="agenda-cover" slot="start" [src]="fotoContoh(tempat.nama)" [alt]="'Foto sampul ' + tempat.nama">
+                <span class="urutan data-mono" slot="start">{{ j + 1 }}</span>
+                <ion-label class="ion-text-wrap">
+                  <h2>{{ tempat.nama }}</h2>
+                  <p>{{ tempat.catatan }}</p>
+                </ion-label>
+              </ion-item>
+            }
+            <div class="aksi-hari">
+              <ion-button expand="block" fill="outline" color="secondary" (click)="salinContoh(i)">
+                <ion-icon slot="start" name="copy-outline"></ion-icon>Salin ke rencana saya
+              </ion-button>
+            </div>
+          </div>
+        </ion-accordion>
+      }
+    </ion-accordion-group>
+  }
+
+  <ion-modal [isOpen]="modalTempatTerbuka" (didDismiss)="modalTempatTerbuka = false"
+             [initialBreakpoint]="0.78" [breakpoints]="[0, 0.78, 0.95]">
+    <ng-template>
+      <ion-header class="ion-no-border">
+        <ion-toolbar class="parang">
+          <ion-title>Tambah tempat</ion-title>
+          <ion-buttons slot="end">
+            <ion-button aria-label="Tutup pilihan tempat" (click)="modalTempatTerbuka = false">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="pemilih-tempat">
+        <ion-searchbar placeholder="Cari tempat" [(ngModel)]="kataKunciTempat" [debounce]="150"></ion-searchbar>
+        <div class="filter-kategori" aria-label="Filter kategori tempat">
+          <ion-chip [outline]="filterKategori !== 'semua'" [class.active]="filterKategori === 'semua'"
+                    (click)="filterKategori = 'semua'">Semua</ion-chip>
+          @for (category of kategori; track category.id) {
+            <ion-chip [outline]="filterKategori !== category.id" [class.active]="filterKategori === category.id"
+                      (click)="filterKategori = category.id">{{ category.label }}</ion-chip>
+          }
+        </div>
+        <div class="daftar-pilihan">
+          @for (place of tempatTersaring; track place.key) {
+            <ion-item class="pilihan-tempat" lines="none">
+              <ion-label class="ion-text-wrap">
+                <h2>{{ place.name }}</h2>
+                <p>{{ place.description }}</p>
+              </ion-label>
+              @if (place.key && sudahDiHari(place.key)) {
+                <ion-button slot="end" fill="clear" color="medium" disabled>
+                  <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>Sudah ada
+                </ion-button>
+              } @else if (place.key) {
+                <ion-button slot="end" fill="clear" color="primary" (click)="tambahkanTempat(place.key)">
+                  <ion-icon slot="icon-only" name="add-circle-outline"></ion-icon>
+                </ion-button>
+              }
+            </ion-item>
+          } @empty {
+            <p class="tidak-ada-pilihan">Tempat tidak ditemukan.</p>
+          }
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal [isOpen]="modalOtomatisTerbuka" (didDismiss)="modalOtomatisTerbuka = false"
+             [initialBreakpoint]="0.78" [breakpoints]="[0, 0.78, 0.95]">
+    <ng-template>
+      <ion-header class="ion-no-border">
+        <ion-toolbar class="parang">
+          <ion-title>Buat otomatis</ion-title>
+          <ion-buttons slot="end">
+            <ion-button aria-label="Tutup buat otomatis" (click)="modalOtomatisTerbuka = false">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="pemilih-tempat">
+        <section class="pengaturan-otomatis">
+          <h2>Jumlah hari</h2>
+          <ion-radio-group [(ngModel)]="jumlahHariOtomatis">
+            <ion-item lines="none"><ion-radio [value]="1">1 hari</ion-radio></ion-item>
+            <ion-item lines="none"><ion-radio [value]="2">2 hari</ion-radio></ion-item>
+            <ion-item lines="none"><ion-radio [value]="3">3 hari</ion-radio></ion-item>
+          </ion-radio-group>
+        </section>
+        <section class="pengaturan-otomatis">
+          <h2>Kategori tempat</h2>
+          <div class="filter-kategori">
+            @for (category of kategori; track category.id) {
+              <ion-chip [outline]="!kategoriOtomatis.includes(category.id)"
+                        [class.active]="kategoriOtomatis.includes(category.id)"
+                        (click)="toggleKategoriOtomatis(category.id)">{{ category.label }}</ion-chip>
+            }
+          </div>
+          <p>Tempat yang berdekatan dikelompokkan pada hari yang sama dan diurutkan berdasarkan jarak.</p>
+        </section>
+        <div class="otomatis-aksi">
+          <ion-button expand="block" color="primary" [disabled]="sedangOtomatis" (click)="buatRencanaOtomatis()">
+            @if (sedangOtomatis) { <ion-spinner name="dots"></ion-spinner> }
+            @else { Buat rencana }
+          </ion-button>
+          <ion-button expand="block" fill="clear" color="medium" (click)="modalOtomatisTerbuka = false">Batal</ion-button>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>

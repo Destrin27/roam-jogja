@@ -1,10 +1,19 @@
-import { Component, OnDestroy, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AlertController, NavController } from '@ionic/angular';
+import { Unsubscribe } from 'firebase/database';
 import * as L from 'leaflet';
-import { DataService } from '../data.service';
+import { DataService, FotoTempat } from '../data.service';
 import { buatPin } from '../pin';
+import { compressCoverPhoto, compressPhoto } from '../photo-utils';
 import { KATEGORI, Wisata, getKategori, parseKoordinat } from '../wisata.model';
+
+interface FotoDraft {
+  draftId: string;
+  photoId?: string;
+  data: string;
+  caption: string;
+}
 
 @Component({
   selector: 'app-formwisata',
@@ -17,17 +26,37 @@ export class FormwisataPage implements OnDestroy {
   private navCtrl = inject(NavController);
   private alertCtrl = inject(AlertController);
   private data = inject(DataService);
+  private changeDetector = inject(ChangeDetectorRef);
 
   key = '';
   kategori = KATEGORI;
   form: Wisata = { name: '', coordinates: '', category: 'budaya', description: '', rating: 0 };
+  photos: FotoDraft[] = [];
+  currentCover: string | null = null;
+  coverNeedsSave = false;
+  processingCover = false;
+  processingPhotos = false;
 
   private map?: L.Map;
   private marker?: L.Marker;
+  private stopPhotos?: Unsubscribe;
+  private originalPhotoIds = new Set<string>();
+  private originalCaptions = new Map<string, string>();
+  private removedPhotoIds = new Set<string>();
+  private nextDraftId = 0;
 
   get edit() { return !!this.key; }
 
   async ionViewDidEnter() {
+    this.stopPhotos?.();
+    this.stopPhotos = undefined;
+    this.photos = [];
+    this.currentCover = null;
+    this.coverNeedsSave = false;
+    this.processingCover = false;
+    this.originalPhotoIds.clear();
+    this.originalCaptions.clear();
+    this.removedPhotoIds.clear();
     this.key = this.route.snapshot.paramMap.get('key') || '';
     let awal: [number, number] = [-7.7956, 110.3695]; // pusat Kota Yogyakarta
 
@@ -36,18 +65,136 @@ export class FormwisataPage implements OnDestroy {
         const p = await this.data.getPoint(this.key);
         if (p) {
           this.form = { ...p, rating: p.rating ?? 0 };
+          this.currentCover = p.cover ?? null;
           awal = parseKoordinat(p.coordinates) ?? awal;
         }
       } catch {
         await this.pesan('Data tidak bisa dimuat.');
       }
+      this.stopPhotos = this.data.watchPhotos(
+        this.key,
+        (photos) => this.muatFoto(photos),
+        () => { void this.pesan('Foto tempat tidak dapat dimuat.'); }
+      );
     } else {
+      this.form = { name: '', coordinates: '', category: 'budaya', description: '', rating: 0 };
       this.setKoordinat(L.latLng(awal[0], awal[1]));
     }
     this.buatPeta(awal);
   }
 
-  ngOnDestroy() { this.map?.remove(); }
+  ngOnDestroy() {
+    this.stopPhotos?.();
+    this.map?.remove();
+  }
+
+  private muatFoto(records: FotoTempat[]) {
+    const matchedPending = new Set<FotoDraft>();
+    this.originalPhotoIds = new Set(records.map((photo) => photo.photoId));
+    this.originalCaptions = new Map(records.map((photo) => [photo.photoId, photo.caption]));
+    const loaded: FotoDraft[] = records
+      .filter((photo) => !this.removedPhotoIds.has(photo.photoId))
+      .map((photo) => {
+        const existing = this.photos.find((item) => item.photoId === photo.photoId) ??
+          this.photos.find((item) => !item.photoId && !matchedPending.has(item) && item.data === photo.data);
+        if (existing && !existing.photoId) matchedPending.add(existing);
+        return {
+          draftId: existing?.draftId ?? photo.photoId,
+          photoId: photo.photoId,
+          data: photo.data,
+          caption: existing?.caption ?? photo.caption,
+        };
+      });
+    const pending = this.photos.filter((photo) => !photo.photoId && !matchedPending.has(photo));
+    this.photos = loaded.concat(pending);
+    this.changeDetector.markForCheck();
+  }
+
+  async pilihSampul(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.processingCover = true;
+    try {
+      this.currentCover = await compressCoverPhoto(file);
+      this.coverNeedsSave = true;
+    } catch (error) {
+      await this.pesan(error instanceof Error ? error.message : 'Foto sampul gagal diproses.');
+    } finally {
+      this.processingCover = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  hapusSampul() {
+    this.currentCover = null;
+    this.coverNeedsSave = true;
+  }
+
+  async pilihFoto(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const selected = Array.from(input.files ?? []);
+    input.value = '';
+    const available = Math.max(0, 6 - this.photos.length);
+    if (selected.length > available) {
+      await this.pesan('Maksimal 6 foto untuk setiap tempat.');
+    }
+    const errors: string[] = [];
+    this.processingPhotos = true;
+    try {
+      for (const file of selected.slice(0, available)) {
+        try {
+          const data = await compressPhoto(file);
+          const draftId = `draft-${Date.now()}-${this.nextDraftId++}`;
+          this.photos = [...this.photos, { draftId, data, caption: '' }];
+        } catch (error) {
+          errors.push(`${file.name}: ${error instanceof Error ? error.message : 'gagal diproses.'}`);
+        }
+      }
+    } finally {
+      this.processingPhotos = false;
+      this.changeDetector.markForCheck();
+    }
+    if (errors.length) await this.pesan(errors.join('\n'));
+  }
+
+  hapusFoto(photo: FotoDraft) {
+    this.photos = this.photos.filter((item) => item.draftId !== photo.draftId);
+    if (photo.photoId) this.removedPhotoIds.add(photo.photoId);
+  }
+
+  private async simpanFotoTempat(placeKey: string) {
+    const presentIds = new Set(this.photos.map((photo) => photo.photoId).filter((id): id is string => !!id));
+    for (const photoId of this.originalPhotoIds) {
+      if (!presentIds.has(photoId)) {
+        await this.data.deletePhoto(placeKey, photoId);
+        this.originalPhotoIds.delete(photoId);
+        this.removedPhotoIds.delete(photoId);
+      }
+    }
+
+    for (const photo of this.photos) {
+      if (photo.photoId) {
+        const oldCaption = this.originalCaptions.get(photo.photoId);
+        if (oldCaption !== photo.caption) {
+          await this.data.updatePhotoCaption(placeKey, photo.photoId, photo.caption);
+          this.originalCaptions.set(photo.photoId, photo.caption);
+        }
+      } else {
+        const saved = await this.data.savePhoto(placeKey, photo.data, photo.caption);
+        photo.photoId = saved.photoId;
+        this.originalPhotoIds.add(saved.photoId);
+        this.originalCaptions.set(saved.photoId, saved.caption);
+      }
+    }
+
+    if (this.coverNeedsSave) {
+      await this.data.setCover(placeKey, this.currentCover);
+      this.coverNeedsSave = false;
+    }
+  }
 
   private buatPeta(awal: [number, number]) {
     this.map = L.map('petaform').setView(awal, 16);
@@ -91,11 +238,20 @@ export class FormwisataPage implements OnDestroy {
       rating: Number(this.form.rating) || 0,
     };
     try {
-      if (this.key) await this.data.updatePoint(this.key, payload);
-      else await this.data.savePoint(payload);
-      this.navCtrl.navigateBack('/tabs/maps');
-    } catch (e: any) {
-      await this.pesan('Gagal menyimpan: ' + (e?.message ?? 'coba lagi'));
+      if (this.key) {
+        await this.data.updatePoint(this.key, payload);
+      } else {
+        const saved = await this.data.savePoint(payload);
+        if (!saved.key) throw new Error('ID tempat tidak dapat dibuat.');
+        this.key = saved.key;
+      }
+      await this.simpanFotoTempat(this.key);
+      const tujuan = this.route.snapshot.queryParamMap.get('returnTo') === 'jelajah'
+        ? '/tabs/tab1'
+        : '/tabs/maps';
+      this.navCtrl.navigateBack(tujuan);
+    } catch (error) {
+      await this.pesan('Gagal menyimpan: ' + (error instanceof Error ? error.message : 'coba lagi'));
     }
   }
 

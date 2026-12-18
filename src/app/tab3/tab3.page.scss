@@ -1,20 +1,27 @@
 ion-card { margin: 12px 0; }
-ion-card-header { padding: 14px 16px 8px; }
+.profile-cover {
+  display: flex;
+  min-height: 158px;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 18px;
+  border-radius: var(--app-radius-md) var(--app-radius-md) 0 0;
+  background-color: var(--app-photo-fallback);
+  background-image: var(--app-hero-overlay), url("/assets/img/hero-1.jpg");
+  background-position: center 45%;
+  background-size: cover;
+  .eyebrow { color: var(--ion-color-secondary-tint); font-size: 0.63rem; font-weight: 700; letter-spacing: 0.12em; }
+  h2 { margin: 5px 0 0; color: var(--app-white); font-size: 1.4rem; }
+}
+ion-card-header { padding: 14px 24px 8px; }
 ion-card-subtitle { color: var(--app-muted); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; }
 ion-card-title { color: var(--app-ink); font-size: 1rem; font-weight: 650; }
 ion-card-content { color: var(--app-ink); font-size: 0.85rem; }
-.identitas {
-  display: grid;
-  gap: 0;
-  padding-top: 4px;
-  div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--app-line); }
-  span { color: var(--app-muted); }
-  strong { text-align: right; font-weight: 550; }
-}
 .angka-kunjungan { display: flex; align-items: baseline; gap: 8px; }
 .angka-kunjungan > strong { color: var(--ion-color-primary); font-size: 1.55rem; }
 .angka-kunjungan > span { color: var(--app-muted); }
 .level { margin: 6px 0 0; color: var(--ion-color-primary); font-weight: 650; }
 ion-toggle { --track-background: var(--app-line); --track-background-checked: var(--ion-color-primary); }
 .keluar { margin-top: 14px; --border-radius: var(--app-radius-sm); }
+.reset-kunjungan { margin-top: 14px; --border-radius: var(--app-radius-sm); }
 .catatan { margin: 10px 0 0; color: var(--app-muted); font-size: 0.78rem; line-height: 1.45; }

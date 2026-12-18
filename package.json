@@ -21,9 +21,11 @@
     "@angular/platform-browser-dynamic": "22.3.0",
     "@angular/router": "22.3.0",
     "@ionic/angular": "^9.0.0",
+    "@types/leaflet.markercluster": "^1.5.6",
     "firebase": "^13.4.0",
     "ionicons": "^8.1.0",
     "leaflet": "^1.9.4",
+    "leaflet.markercluster": "^1.5.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

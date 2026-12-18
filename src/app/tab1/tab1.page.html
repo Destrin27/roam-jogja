@@ -1,6 +1,39 @@
-<ion-content [fullscreen]="true">
+<ion-content class="jelajah-page" [fullscreen]="true">
+  <section class="hero-slider" aria-label="Destinasi unggulan Yogyakarta">
+    <div class="hero-track">
+      <article id="slide-budaya" class="hero-slide hero-budaya">
+        <div class="hero-copy">
+          <span class="hero-kicker">WARISAN BUDAYA</span>
+          <h2>Budaya Keraton</h2>
+          <p>Jelajahi warisan Yogyakarta.</p>
+          <a class="hero-action" href="#daftar-tempat">Jelajahi lokasi <ion-icon name="arrow-forward-outline"></ion-icon></a>
+        </div>
+      </article>
+      <article id="slide-malioboro" class="hero-slide hero-malioboro">
+        <div class="hero-copy">
+          <span class="hero-kicker">KAWASAN KOTA</span>
+          <h2>Malioboro</h2>
+          <p>Jalan kaki, belanja, dan jajan.</p>
+          <a class="hero-action" href="#daftar-tempat">Jelajahi lokasi <ion-icon name="arrow-forward-outline"></ion-icon></a>
+        </div>
+      </article>
+      <article id="slide-tamansari" class="hero-slide hero-tamansari">
+        <div class="hero-copy">
+          <span class="hero-kicker">SITUS SEJARAH</span>
+          <h2>Taman Sari</h2>
+          <p>Menyusuri bekas taman istana.</p>
+          <a class="hero-action" href="#daftar-tempat">Jelajahi lokasi <ion-icon name="arrow-forward-outline"></ion-icon></a>
+        </div>
+      </article>
+    </div>
+    <nav class="hero-dots" aria-label="Pilih foto unggulan">
+      <a href="#slide-budaya" aria-label="Budaya Keraton"><span></span></a>
+      <a href="#slide-malioboro" aria-label="Malioboro"><span></span></a>
+      <a href="#slide-tamansari" aria-label="Taman Sari"><span></span></a>
+    </nav>
+  </section>
+
   <section class="ringkasan">
-    <h1>Jelajah Jogja</h1>
     <div class="statistik" aria-label="Ringkasan kunjungan">
       <div class="stat">
         <span class="label">LOKASI</span>
@@ -17,21 +50,56 @@
     </div>
   </section>
 
-  <ion-searchbar class="cari" placeholder="Cari lokasi atau deskripsi" [(ngModel)]="kataKunci" [debounce]="150"></ion-searchbar>
+  <section class="pilihan-destinasi">
+    <div class="judul-bagian">
+      <div>
+        <span class="eyebrow">JELAJAHI KOTA</span>
+        <h2>Pilih Destinasimu</h2>
+      </div>
+      <span class="petunjuk-geser">Geser</span>
+    </div>
+    <div class="kategori-scroller">
+      @for (k of kategori; track k.id) {
+        <button type="button" class="kategori-card"
+                [class.terpilih]="filterKategori === k.id" [style.--kategori-warna]="warna(k.id)"
+                [attr.aria-pressed]="filterKategori === k.id" [attr.aria-label]="'Pilih kategori ' + k.label"
+                (click)="filterKategori = k.id">
+          <span class="kategori-foto" [style.background-color]="warna(k.id)"
+                [style.background-image]="'var(--app-photo-card-overlay), url(/assets/img/' + k.id + '.jpg)'"></span>
+          <span class="kategori-ikon"><ion-icon [name]="ikon(k.id)" aria-hidden="true"></ion-icon></span>
+          <span class="kategori-nama">{{ k.label }}</span>
+        </button>
+      }
+    </div>
+  </section>
 
-  <ion-segment class="saring" [scrollable]="true" [(ngModel)]="filterKategori">
-    <ion-segment-button value="semua"><ion-label>Semua</ion-label></ion-segment-button>
-    <ion-segment-button *ngFor="let k of kategori" [value]="k.id"><ion-label>{{ k.label }}</ion-label></ion-segment-button>
-  </ion-segment>
+  <section id="daftar-tempat" class="daftar-section">
+    <div class="judul-daftar">
+      <div>
+        <span class="eyebrow">KOTA YOGYAKARTA</span>
+        <h2>Tempat wisata</h2>
+      </div>
+      <span class="jumlah-lokasi data-mono">{{ semua.length }} lokasi</span>
+    </div>
+    <ion-searchbar class="cari" placeholder="Cari lokasi atau deskripsi" [(ngModel)]="kataKunci" [debounce]="150"></ion-searchbar>
 
-  <div class="daftar">
+    <ion-segment class="saring" [scrollable]="true" [(ngModel)]="filterKategori">
+      <ion-segment-button value="semua"><ion-label>Semua</ion-label></ion-segment-button>
+      <ion-segment-button *ngFor="let k of kategori" [value]="k.id"><ion-label>{{ k.label }}</ion-label></ion-segment-button>
+    </ion-segment>
+
+    <div class="daftar">
     <ng-container *ngIf="loading">
       <ion-skeleton-text *ngFor="let n of [1, 2, 3]" [animated]="true" class="sk"></ion-skeleton-text>
     </ng-container>
 
     <article class="tempat" *ngFor="let w of hasil" [style.--aksen]="warna(w.category)" [class.dikunjungi]="sudah(w)"
-             role="button" tabindex="0" (click)="terpilih = w" (keyup.enter)="terpilih = w">
-      <ion-icon class="kategori-ikon" [name]="ikon(w.category)" aria-hidden="true"></ion-icon>
+             role="button" tabindex="0" (click)="bukaDetail(w)" (keyup.enter)="bukaDetail(w)">
+      <div class="thumbnail" [style.background-color]="warna(w.category)"
+           [style.background-image]="'var(--app-photo-card-overlay), url(/assets/img/' + w.category + '.jpg)'">
+        <img *ngIf="w.cover" class="thumbnail-cover" [src]="w.cover" alt="">
+        <ion-icon [name]="ikon(w.category)" aria-hidden="true"></ion-icon>
+      </div>
       <div class="isi">
         <h2>{{ w.name }}</h2>
         <p>{{ w.description }}</p>
@@ -43,10 +111,14 @@
       </div>
       <div class="status-kunjungan">
         @if (sudah(w)) {
-          <span class="status sudah">
-            <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
-            Sudah dikunjungi
-          </span>
+          <div class="status-kontrol">
+            <span class="status sudah">
+              <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+              Sudah dikunjungi
+            </span>
+            <ion-button class="tombol-batalkan" fill="clear" size="small"
+                        (click)="$event.stopPropagation(); konfirmasiBatal(w)">Batalkan</ion-button>
+          </div>
           <time class="tanggal">{{ tanggal(w) }}</time>
         } @else {
           <span class="status belum">Belum dikunjungi</span>
@@ -62,7 +134,17 @@
     <div class="kosong" *ngIf="!loading && semua.length > 0 && hasil.length === 0">
       <p>Tidak ada tempat yang cocok. Ubah kata kunci atau kategori.</p>
     </div>
-  </div>
+    </div>
+  </section>
+
+  <section class="ajakan">
+    <span class="eyebrow">KOTA YOGYAKARTA</span>
+    <h2>Siap menjelajah Jogja?</h2>
+    <p>Lihat lokasi wisata di peta dan rencanakan perjalananmu.</p>
+    <ion-button routerLink="/tabs/maps" color="secondary">
+      Buka peta <ion-icon slot="end" name="map-outline"></ion-icon>
+    </ion-button>
+  </section>
 
   <ion-fab slot="fixed" vertical="bottom" horizontal="end">
     <ion-fab-button color="secondary" routerLink="/formwisata" aria-label="Tambah tempat">
@@ -70,27 +152,61 @@
     </ion-fab-button>
   </ion-fab>
 
-  <ion-modal [isOpen]="!!terpilih" (didDismiss)="terpilih = null" [initialBreakpoint]="0.65" [breakpoints]="[0, 0.65, 0.95]">
+  <ion-modal [isOpen]="detailOpen" (didDismiss)="tutupDetail()" [initialBreakpoint]="0.65" [breakpoints]="[0, 0.65, 0.95]">
     <ng-template>
       <ion-content class="ion-padding detail" *ngIf="terpilih as w">
+        <img *ngIf="w.cover" class="detail-cover" [src]="w.cover" [alt]="'Foto sampul ' + w.name">
+        <div class="detail-cover-fallback" *ngIf="!w.cover" [style.background-color]="warna(w.category)"
+             [style.background-image]="'var(--app-photo-card-overlay), url(/assets/img/' + w.category + '.jpg)'">
+        </div>
         <span class="lencana" [style.--aksen]="warna(w.category)">{{ label(w.category) }}</span>
         <h2>{{ w.name }}</h2>
         <p>{{ w.description }}</p>
         <p class="koordinat">{{ w.coordinates }}</p>
-
-        <ion-button *ngIf="!sudah(w)" expand="block" color="secondary" [disabled]="sedangCap" (click)="cap(w)">
-          <ion-spinner *ngIf="sedangCap" name="dots"></ion-spinner>
-          <span *ngIf="!sedangCap">Catat kunjungan</span>
+        <section class="detail-documents" aria-label="Dokumentasi tempat">
+          <h3>Dokumentasi ({{ fotoTempat.length }})</h3>
+          <div class="detail-thumbnails">
+            <button class="doc-thumbnail" type="button" *ngFor="let photo of fotoTempat"
+                    [attr.aria-label]="photo.caption || 'Lihat foto dokumentasi'" (click)="lihatFoto(photo)">
+              <img [src]="photo.data" [alt]="photo.caption || 'Foto dokumentasi'">
+            </button>
+            <button class="doc-add" type="button" aria-label="Tambah dokumentasi" (click)="tambahFoto(w)">
+              <ion-icon name="add-outline"></ion-icon>
+            </button>
+          </div>
+        </section>
+        <ion-button class="lihat-peta" fill="clear" (click)="bukaPeta(w)">
+          <ion-icon slot="start" name="map-outline"></ion-icon>Lihat di peta
         </ion-button>
-        <p class="syarat" *ngIf="!sudah(w)">Kamu harus berada dalam radius {{ radius }} m dari tempat ini.</p>
-        <p class="sudah" *ngIf="sudah(w)">Dikunjungi pada {{ tanggal(w) }}.</p>
 
-        <ion-button expand="block" color="primary" (click)="bukaPeta(w)">Lihat di peta</ion-button>
-        <ion-button expand="block" fill="outline" [href]="rute(w)" target="_blank" rel="noopener">Buka rute di Google Maps</ion-button>
-        <div class="baris">
-          <ion-button fill="clear" (click)="ubah(w)">Ubah</ion-button>
-          <ion-button fill="clear" color="danger" (click)="hapus(w)">Hapus</ion-button>
+        <div class="detail-actions">
+          <ion-button class="visit-action" *ngIf="!sudah(w)" expand="block" color="secondary"
+                      [disabled]="sedangCap" (click)="cap(w)">
+            <ion-spinner *ngIf="sedangCap" name="dots"></ion-spinner>
+            <span *ngIf="!sedangCap">Catat kunjungan</span>
+          </ion-button>
+          <div class="kunjungan-sudah" *ngIf="sudah(w)">
+            <span class="sudah">Sudah dikunjungi pada {{ tanggal(w) }}.</span>
+            <ion-button class="tombol-batalkan" fill="clear" size="small" (click)="konfirmasiBatal(w)">Batalkan</ion-button>
+          </div>
+          <p class="syarat" *ngIf="!sudah(w)">Kamu harus berada dalam radius {{ radius }} m dari tempat ini.</p>
+          <a class="detail-action-link" [href]="rute(w)" target="_blank" rel="noopener"
+             (click)="bukaRute(w, $event)">Rute</a>
+          <ion-button fill="outline" (click)="ubah(w)">Ubah</ion-button>
+          <ion-button fill="outline" color="danger" (click)="hapus(w)">Hapus</ion-button>
         </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal class="foto-viewer" [isOpen]="!!fotoLayarPenuh" (didDismiss)="fotoLayarPenuh = null">
+    <ng-template>
+      <ion-content class="foto-viewer-content">
+        <ion-button class="tutup-foto" fill="clear" aria-label="Tutup foto" (click)="fotoLayarPenuh = null">
+          <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+        </ion-button>
+        <img *ngIf="fotoLayarPenuh as photo" [src]="photo.data" [alt]="photo.caption || 'Foto tempat'">
+        <p *ngIf="fotoLayarPenuh?.caption">{{ fotoLayarPenuh?.caption }}</p>
       </ion-content>
     </ng-template>
   </ion-modal>

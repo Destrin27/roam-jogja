@@ -7,7 +7,28 @@
         ".validate": "newData.hasChildren(['name', 'coordinates', 'category'])"
       }
     },
+    "photos": {
+      "$placeKey": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "$photoId": {
+          ".validate": "newData.hasChildren(['data', 'caption', 'uid', 'createdAt']) && newData.child('data').isString() && newData.child('data').val().length < 400000"
+        }
+      }
+    },
     "stamps": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "plans": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "profiles": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"

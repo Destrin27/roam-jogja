@@ -1,16 +1,32 @@
 .splash {
+  position: relative;
+  isolation: isolate;
   height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--app-paper);
-  color: var(--app-ink);
+  overflow: hidden;
+  background-color: var(--app-photo-fallback);
+  background-image: var(--app-hero-overlay), url('/assets/img/hero-1.jpg');
+  background-position: center;
+  background-size: cover;
+  color: var(--app-white);
   text-align: center;
 }
 .logo {
-  width: 38px;
-  margin-bottom: 12px;
+  width: min(78vw, 320px);
+  height: auto;
+  filter: drop-shadow(0 3px 8px color-mix(in srgb, var(--app-background) 25%, transparent));
+  animation: logo-arrive 700ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
-h1 { margin: 0; color: var(--ion-color-primary); font-size: 1.35rem; font-weight: 650; }
-small { position: absolute; bottom: 20px; color: var(--app-muted); font-size: 0.75rem; }
+small { position: absolute; bottom: 22px; color: color-mix(in srgb, var(--app-text) 80%, transparent); font-size: 0.75rem; }
+
+@keyframes logo-arrive {
+  from { opacity: 0; transform: scale(0.72) rotate(-7deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo { animation: none; }
+}

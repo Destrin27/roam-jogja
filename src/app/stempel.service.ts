@@ -13,9 +13,9 @@ export class StempelService {
   private pengaturan = inject(PengaturanService);
 
   // key tempat -> waktu cap (ms)
-  watch(cb: (m: Record<string, number>) => void): Unsubscribe | undefined {
+  watch(cb: (m: Record<string, number>) => void, onError?: (e: Error) => void): Unsubscribe | undefined {
     const uid = this.auth.currentUser?.uid;
-    return uid ? this.data.watchStamps(uid, cb) : undefined;
+    return uid ? this.data.watchStamps(uid, cb, onError) : undefined;
   }
 
   private posisi(): Promise<[number, number]> {
@@ -49,5 +49,19 @@ export class StempelService {
     }
     await this.data.capStempel(uid, w.key);
     return { ok: true, pesan: `Stempel ${w.name} didapat!` };
+  }
+
+  async batal(w: Wisata): Promise<{ ok: boolean; pesan: string }> {
+    const uid = this.auth.currentUser?.uid;
+    if (!uid || !w.key) return { ok: false, pesan: 'Data tempat tidak valid.' };
+
+    await this.data.hapusStempel(uid, w.key);
+    return { ok: true, pesan: `Kunjungan ke ${w.name} dibatalkan.` };
+  }
+
+  resetSemua(): Promise<void> {
+    const uid = this.auth.currentUser?.uid;
+    if (!uid) throw new Error('Pengguna belum login.');
+    return this.data.resetStempel(uid);
   }
 }

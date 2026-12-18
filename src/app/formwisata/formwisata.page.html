@@ -1,5 +1,5 @@
 <ion-header class="ion-no-border">
-  <ion-toolbar color="primary" class="parang">
+  <ion-toolbar class="parang">
     <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/maps"></ion-back-button></ion-buttons>
     <ion-title>{{ edit ? 'Ubah tempat' : 'Tambah tempat' }}</ion-title>
   </ion-toolbar>
@@ -37,7 +37,67 @@
       </ion-range>
     </ion-item>
 
-    <ion-button expand="block" color="primary" class="simpan" (click)="simpan()">
+    <section class="foto-section sampul-section" aria-labelledby="sampul-heading">
+      <div class="foto-heading">
+        <div>
+          <h2 id="sampul-heading">Foto sampul</h2>
+          <p>Satu foto, maksimal 800px dan di bawah 90 KB.</p>
+        </div>
+      </div>
+      <input #inputSampul class="input-foto" type="file" accept="image/*"
+             [disabled]="processingCover" (change)="pilihSampul($event)">
+      <div class="cover-preview-large">
+        <img *ngIf="currentCover" [src]="currentCover" alt="Pratinjau foto sampul">
+        <span *ngIf="!currentCover">Belum ada foto sampul</span>
+      </div>
+      <div class="aksi-sampul">
+        <ion-button fill="outline" type="button" (click)="inputSampul.click()" [disabled]="processingCover">
+          <ion-icon slot="start" name="camera-outline"></ion-icon>
+          Ganti
+        </ion-button>
+        <ion-button fill="clear" color="danger" type="button" (click)="hapusSampul()"
+                    [disabled]="!currentCover || processingCover">
+          <ion-icon slot="start" name="trash-outline"></ion-icon>
+          Hapus
+        </ion-button>
+        <span class="foto-keterangan" *ngIf="processingCover">Mengompres sampul...</span>
+      </div>
+    </section>
+
+    <section class="foto-section dokumentasi-section" aria-labelledby="dokumentasi-heading">
+      <div class="foto-heading">
+        <div>
+          <h2 id="dokumentasi-heading">Dokumentasi</h2>
+          <p>{{ photos.length }} dari 6 foto</p>
+        </div>
+        <ion-button fill="outline" type="button" (click)="inputFoto.click()"
+                    [disabled]="photos.length >= 6 || processingPhotos">
+          <ion-icon slot="start" name="camera-outline"></ion-icon>
+          Tambah foto
+        </ion-button>
+      </div>
+      <input #inputFoto class="input-foto" type="file" accept="image/*" multiple
+             [disabled]="photos.length >= 6 || processingPhotos" (change)="pilihFoto($event)">
+
+      <div class="foto-grid" *ngIf="photos.length">
+        <article class="foto-editor" *ngFor="let photo of photos">
+          <div class="foto-preview">
+            <img [src]="photo.data" alt="Pratinjau foto dokumentasi">
+          </div>
+          <ion-input label="Keterangan foto" labelPlacement="stacked" maxlength="160"
+                     [(ngModel)]="photo.caption"></ion-input>
+          <div class="aksi-foto">
+            <ion-button size="small" fill="clear" color="danger" type="button" (click)="hapusFoto(photo)">
+              <ion-icon slot="start" name="trash-outline"></ion-icon>Hapus
+            </ion-button>
+          </div>
+        </article>
+      </div>
+      <p class="foto-keterangan" *ngIf="processingPhotos">Mengompres foto dokumentasi...</p>
+      <p class="foto-keterangan" *ngIf="!photos.length && !processingPhotos">Belum ada dokumentasi.</p>
+    </section>
+
+    <ion-button expand="block" color="primary" class="simpan" [disabled]="processingPhotos || processingCover" (click)="simpan()">
       {{ edit ? 'Simpan perubahan' : 'Simpan tempat' }}
     </ion-button>
   </div>

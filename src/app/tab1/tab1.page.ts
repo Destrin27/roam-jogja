@@ -1,7 +1,7 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
-import { DataService } from '../data.service';
+import { DataService, FotoTempat } from '../data.service';
 import { StempelService } from '../stempel.service';
 import { RADIUS_STEMPEL } from '../geo';
 import { SEED_WISATA } from '../seed-data';
@@ -19,6 +19,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   private router = inject(Router);
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
+  private changeDetector = inject(ChangeDetectorRef);
 
   semua: Wisata[] = [];
   stamps: Record<string, number> = {};
@@ -26,22 +27,89 @@ export class Tab1Page implements OnInit, OnDestroy {
   filterKategori = 'semua';
   kataKunci = '';
   terpilih: Wisata | null = null;
+  detailOpen = false;
+  fotoTempat: FotoTempat[] = [];
+  fotoLayarPenuh: FotoTempat | null = null;
   loading = true;
   sedangCap = false;
   radius = RADIUS_STEMPEL;
   jumlahSeed = SEED_WISATA.length;
   private berhenti?: () => void;
   private berhentiStempel?: () => void;
+  private berhentiFoto?: () => void;
+  private detailDismissPromise?: Promise<void>;
+  private resolveDetailDismiss?: () => void;
 
   ngOnInit() {
     this.berhenti = this.data.watchPoints(
-      (list) => { this.semua = list; this.loading = false; },
-      () => { this.loading = false; this.pesan('Data tidak bisa dimuat. Cek koneksi dan aturan database.'); }
+      (list) => {
+        this.semua = list;
+        this.loading = false;
+        this.changeDetector.markForCheck();
+      },
+      () => {
+        this.loading = false;
+        this.changeDetector.markForCheck();
+        this.pesan('Data tidak bisa dimuat. Cek koneksi dan aturan database.');
+      }
     );
-    this.berhentiStempel = this.stempel.watch((m) => (this.stamps = m));
+    this.berhentiStempel = this.stempel.watch((m) => {
+      this.stamps = m;
+      this.changeDetector.markForCheck();
+    });
   }
 
-  ngOnDestroy() { this.berhenti?.(); this.berhentiStempel?.(); }
+  ngOnDestroy() {
+    this.berhenti?.();
+    this.berhentiStempel?.();
+    this.berhentiFoto?.();
+  }
+
+  bukaDetail(w: Wisata) {
+    this.berhentiFoto?.();
+    this.berhentiFoto = undefined;
+    this.fotoTempat = [];
+    this.terpilih = w;
+    this.detailOpen = true;
+    if (w.key) {
+      this.berhentiFoto = this.data.watchPhotos(
+        w.key,
+        (photos) => {
+          this.fotoTempat = photos;
+          this.changeDetector.markForCheck();
+        },
+        () => { void this.pesan('Foto tempat tidak dapat dimuat.'); }
+      );
+    }
+  }
+
+  tutupDetail() {
+    this.detailOpen = false;
+    this.terpilih = null;
+    this.berhentiFoto?.();
+    this.berhentiFoto = undefined;
+    this.fotoTempat = [];
+    this.fotoLayarPenuh = null;
+    this.resolveDetailDismiss?.();
+    this.resolveDetailDismiss = undefined;
+    this.detailDismissPromise = undefined;
+  }
+
+  private tutupDetailDanTunggu(): Promise<void> {
+    if (this.detailDismissPromise) return this.detailDismissPromise;
+    if (!this.detailOpen) return Promise.resolve();
+
+    this.detailDismissPromise = new Promise((resolve) => {
+      this.resolveDetailDismiss = resolve;
+    });
+    this.detailOpen = false;
+    this.changeDetector.markForCheck();
+    return this.detailDismissPromise;
+  }
+
+  lihatFoto(photo: FotoTempat) {
+    this.fotoLayarPenuh = photo;
+  }
 
   get hasil(): Wisata[] {
     const q = this.kataKunci.trim().toLowerCase();
@@ -76,6 +144,7 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.sedangCap = true;
     try {
       const r = await this.stempel.cap(w);
+      if (r.ok) await this.tutupDetailDanTunggu();
       await this.pesan(r.pesan);
     } catch {
       await this.pesan('Gagal mencatat kunjungan. Cek aturan database.');
@@ -84,14 +153,49 @@ export class Tab1Page implements OnInit, OnDestroy {
     }
   }
 
-  bukaPeta(w: Wisata) {
-    this.terpilih = null;
-    this.router.navigate(['/tabs/maps'], { queryParams: { fokus: w.key } });
+  async konfirmasiBatal(w: Wisata) {
+    const alert = await this.alertCtrl.create({
+      message: `Batalkan kunjungan ke ${w.name}?`,
+      buttons: [
+        { text: 'Batal', role: 'cancel' },
+        {
+          text: 'Ya, batalkan',
+          role: 'destructive',
+          handler: async () => {
+            try {
+              const r = await this.stempel.batal(w);
+              await this.pesan(r.pesan);
+            } catch {
+              await this.pesan('Gagal membatalkan kunjungan. Coba lagi.');
+            }
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 
-  ubah(w: Wisata) {
-    this.terpilih = null;
-    this.router.navigate(['/formwisata', w.key]);
+  async bukaPeta(w: Wisata) {
+    await this.tutupDetailDanTunggu();
+    await this.router.navigate(['/tabs/maps'], { queryParams: { fokus: w.key } });
+  }
+
+  async ubah(w: Wisata) {
+    await this.tutupDetailDanTunggu();
+    await this.router.navigate(['/formwisata', w.key], { queryParams: { returnTo: 'jelajah' } });
+  }
+
+  async tambahFoto(w: Wisata) {
+    await this.tutupDetailDanTunggu();
+    await this.router.navigate(['/formwisata', w.key], { queryParams: { returnTo: 'jelajah' } });
+  }
+
+  bukaRute(w: Wisata, event: MouseEvent) {
+    event.preventDefault();
+    const url = this.rute(w);
+    if (url === '#') return;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    void this.tutupDetailDanTunggu();
   }
 
   async hapus(w: Wisata) {
@@ -100,17 +204,20 @@ export class Tab1Page implements OnInit, OnDestroy {
       message: `${w.name} akan dihapus dari database.`,
       buttons: [
         { text: 'Batal', role: 'cancel' },
-        {
-          text: 'Hapus',
-          role: 'destructive',
-          handler: async () => {
-            try { await this.data.deletePoint(w.key!); this.terpilih = null; }
-            catch { this.pesan('Gagal menghapus. Coba lagi.'); }
-          },
-        },
+        { text: 'Hapus', role: 'destructive' },
       ],
     });
     await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role !== 'destructive') return;
+
+    await this.tutupDetailDanTunggu();
+    try {
+      await this.data.deletePoint(w.key!);
+      await this.pesan(`${w.name} dihapus.`);
+    } catch {
+      await this.pesan('Gagal menghapus. Coba lagi.');
+    }
   }
 
   async impor() {

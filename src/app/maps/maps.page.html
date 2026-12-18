@@ -1,32 +1,109 @@
 <ion-header class="ion-no-border">
-  <ion-toolbar color="primary" class="parang">
-  <ion-title>Peta lokasi</ion-title>
+  <ion-toolbar class="peta-toolbar">
+    <ion-title>Peta lokasi</ion-title>
     <ion-buttons slot="end">
       <ion-button routerLink="/formwisata" aria-label="Tambah tempat">
-        <ion-icon slot="icon-only" name="add-circle-outline"></ion-icon>
+        <ion-icon slot="icon-only" name="add-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true" [scrollY]="false">
-  <div id="peta"></div>
+<ion-content class="map-content" [scrollY]="false">
+  <div class="map-container" [class.sheet-open]="!!terpilih" aria-label="Peta dan kontrol wisata Kota Yogyakarta">
+    <div id="peta" aria-label="Peta tempat wisata Kota Yogyakarta"></div>
 
-  <div class="filter-bar">
-    <ion-chip [outline]="filter !== 'semua'" color="primary" (click)="setFilter('semua')">Semua</ion-chip>
-    <ion-chip *ngFor="let k of kategori" [outline]="filter !== k.id" color="primary" (click)="setFilter(k.id)">
-      <span class="titik" [style.background]="k.warna"></span><span>{{ k.label }}</span>
-    </ion-chip>
+    <div class="map-controls">
+      <div class="filter-bar" aria-label="Filter kategori tempat">
+        <ion-chip [outline]="filter !== 'semua'" [class.active]="filter === 'semua'" (click)="setFilter('semua')">
+          Semua
+        </ion-chip>
+        <ion-chip *ngFor="let k of kategori" [outline]="filter !== k.id" [class.active]="filter === k.id"
+                  (click)="setFilter(k.id)">
+          <span class="titik" [style.background-color]="k.warna"></span>
+          <span>{{ k.label }}</span>
+        </ion-chip>
+      </div>
+
+      <div class="map-control-row">
+        <div class="map-caption">
+          <span class="map-kicker">KOTA YOGYAKARTA</span>
+          <span>{{ placesFiltered.length }} lokasi pada peta</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="locate-control" type="button" (click)="cariPosisi()" aria-label="Lokasi saya">
+      <ion-icon name="locate-outline"></ion-icon>
+    </button>
+
+    <section class="detail-sheet" *ngIf="terpilih as w" [class.closing]="detailClosing"
+             aria-label="Informasi tempat terpilih">
+      <button class="sheet-close" type="button" aria-label="Tutup rincian tempat" (click)="tutupDetail()">
+        <ion-icon name="close-outline"></ion-icon>
+      </button>
+      <div class="sheet-photo" *ngIf="w.cover">
+        <img [src]="w.cover" [alt]="'Foto sampul ' + w.name">
+      </div>
+      <div class="sheet-photo sheet-photo-fallback" *ngIf="!w.cover" [style.background-color]="kategoriMeta(w.category).warna"
+           [style.background-image]="'var(--app-photo-card-overlay), url(/assets/img/' + w.category + '.jpg)'">
+        <span>{{ kategoriMeta(w.category).label }}</span>
+      </div>
+      <div class="sheet-content">
+        <div class="sheet-title-row">
+          <h2>{{ w.name }}</h2>
+          <span class="sheet-distance">{{ jarakTampilan(w) }}</span>
+        </div>
+        <p class="sheet-coordinates">{{ w.coordinates }}</p>
+        <section class="detail-documents" aria-label="Dokumentasi tempat">
+          <h3>Dokumentasi ({{ fotoTempat.length }})</h3>
+          <div class="detail-thumbnails">
+            <button class="doc-thumbnail" type="button" *ngFor="let photo of fotoTempat"
+                    [attr.aria-label]="photo.caption || 'Lihat foto dokumentasi'" (click)="lihatFoto(photo)">
+              <img [src]="photo.data" [alt]="photo.caption || 'Foto dokumentasi'">
+            </button>
+            <button class="doc-add" type="button" aria-label="Tambah dokumentasi" (click)="tambahFoto(w)">
+              <ion-icon name="add-outline"></ion-icon>
+            </button>
+          </div>
+        </section>
+        <div class="sheet-actions">
+          <ion-button class="visit-action" *ngIf="!sudahDikunjungi(w)" color="secondary" (click)="cap(w)">
+            <ion-icon slot="start" name="checkmark-outline"></ion-icon>
+            Catat kunjungan
+          </ion-button>
+          @if (sudahDikunjungi(w)) {
+            <div class="visit-done">
+              <span><ion-icon name="checkmark-outline"></ion-icon>Sudah dikunjungi</span>
+              <ion-button class="cancel-visit" fill="clear" size="small" (click)="konfirmasiBatal(w)">Batalkan</ion-button>
+            </div>
+          }
+          <a class="sheet-link" [href]="rute(w)" target="_blank" rel="noopener"
+             (click)="bukaRute(w, $event)">
+            <ion-icon name="navigate-outline"></ion-icon><span>Rute</span>
+          </a>
+          <ion-button fill="outline" (click)="ubah(w)">
+            <ion-icon slot="start" name="create-outline"></ion-icon>
+            Ubah
+          </ion-button>
+          <ion-button fill="outline" color="danger" (click)="konfirmasiHapus(w)">
+            <ion-icon slot="start" name="trash-outline"></ion-icon>
+            Hapus
+          </ion-button>
+        </div>
+      </div>
+    </section>
   </div>
-
-  <div class="map-info">
-    <span class="map-kicker">KOTA YOGYAKARTA</span>
-    <span>Pilih penanda untuk rincian lokasi.</span>
-  </div>
-
-  <ion-fab slot="fixed" vertical="bottom" horizontal="start">
-    <ion-fab-button color="secondary" (click)="cariPosisi()" aria-label="Lokasi saya">
-      <ion-icon name="locate"></ion-icon>
-    </ion-fab-button>
-  </ion-fab>
 </ion-content>
+
+<ion-modal class="foto-viewer" [isOpen]="!!fotoLayarPenuh" (didDismiss)="fotoLayarPenuh = null">
+  <ng-template>
+    <ion-content class="foto-viewer-content">
+      <ion-button class="tutup-foto" fill="clear" aria-label="Tutup foto" (click)="fotoLayarPenuh = null">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+      <img *ngIf="fotoLayarPenuh as photo" [src]="photo.data" [alt]="photo.caption || 'Foto tempat'">
+      <p *ngIf="fotoLayarPenuh?.caption">{{ fotoLayarPenuh?.caption }}</p>
+    </ion-content>
+  </ng-template>
+</ion-modal>

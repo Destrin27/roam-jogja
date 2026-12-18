@@ -8,7 +8,7 @@ ion-tab-bar {
 ion-tab-button {
   --color: var(--app-muted);
   --color-selected: var(--ion-color-primary);
-  --ripple-color: rgba(32, 54, 77, 0.08);
+  --ripple-color: rgba(var(--ion-color-primary-rgb), 0.08);
   font-size: 0.68rem;
 }
 

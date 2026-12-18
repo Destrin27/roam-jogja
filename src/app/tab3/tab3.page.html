@@ -1,18 +1,29 @@
 <ion-header class="ion-no-border">
-  <ion-toolbar color="primary" class="parang"><ion-title>Profil</ion-title></ion-toolbar>
+  <ion-toolbar class="parang"><ion-title>Profil</ion-title></ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true" class="ion-padding">
-  <ion-card>
-    <ion-card-header>
-      <ion-card-subtitle>Pembuat</ion-card-subtitle>
-      <ion-card-title>Nama Lengkap</ion-card-title>
-    </ion-card-header>
-    <ion-card-content class="identitas">
-      <div><span>NIM</span><strong>24/000000/SV/00000</strong></div>
-      <div><span>Kelas</span><strong>A</strong></div>
-      <div><span>Departemen</span><strong>Teknologi Kebumian</strong></div>
-      <div><span>Universitas</span><strong>Universitas Gadjah Mada</strong></div>
+  <ion-card class="profile-card">
+    <div class="profile-cover">
+      <span class="eyebrow">ROAM JOGJA</span>
+      <h2>Profil Penjelajah</h2>
+    </div>
+    <ion-card-content *ngIf="loadingProfile" class="profile-loading">
+      Memuat profil...
+    </ion-card-content>
+    <ion-card-content *ngIf="!loadingProfile && profile as p" class="profile-fields">
+      <div><span>Nama lengkap</span><strong>{{ p.nama }}</strong></div>
+      <div><span>Asal daerah</span><strong>{{ p.asal }}</strong></div>
+      <div><span>Status</span><strong>{{ p.status }}</strong></div>
+      <div *ngIf="p.instansi"><span>Instansi/tempat kerja</span><strong>{{ p.instansi }}</strong></div>
+      <p *ngIf="p.bio" class="profile-bio">{{ p.bio }}</p>
+      <div><span>Email akun</span><strong>{{ email }}</strong></div>
+      <ion-button expand="block" fill="outline" (click)="bukaEditProfil()">Ubah profil</ion-button>
+    </ion-card-content>
+    <ion-card-content *ngIf="!loadingProfile && !profile" class="profile-empty">
+      <p>Lengkapi profilmu</p>
+      <div><span>Email akun</span><strong>{{ email }}</strong></div>
+      <ion-button expand="block" color="primary" (click)="bukaEditProfil()">Isi profil</ion-button>
     </ion-card-content>
   </ion-card>
 
@@ -35,6 +46,8 @@
     <ion-card-content>
       <ion-toggle [(ngModel)]="pengaturan.modeDemo" labelPlacement="start" justify="space-between">Mode demo</ion-toggle>
       <p class="catatan">Saat mati, kunjungan hanya bisa dicatat dalam radius {{ radius }} m dari tempat. Nyalakan hanya saat presentasi.</p>
+      <ion-button expand="block" fill="outline" color="danger" class="reset-kunjungan"
+                  (click)="konfirmasiResetSemua()">Reset semua kunjungan</ion-button>
     </ion-card-content>
   </ion-card>
 
@@ -45,4 +58,60 @@
       <ion-button expand="block" fill="outline" color="danger" class="keluar" (click)="keluar()">Keluar</ion-button>
     </ion-card-content>
   </ion-card>
+
+  <ion-card class="creator-card">
+    <ion-card-header>
+      <ion-card-subtitle>Pembuat aplikasi</ion-card-subtitle>
+      <ion-card-title>Destrin Diantista Setya Rahmadani</ion-card-title>
+    </ion-card-header>
+    <ion-card-content class="creator-info">
+      <div><span>NIM</span><strong>24/534996/SV/24127</strong></div>
+      <div><span>Universitas</span><strong>Universitas Gadjah Mada</strong></div>
+    </ion-card-content>
+  </ion-card>
 </ion-content>
+
+<ion-modal [isOpen]="profileModalOpen" (didDismiss)="profileModalOpen = false">
+  <ng-template>
+    <ion-header class="ion-no-border">
+      <ion-toolbar class="parang">
+        <ion-title>{{ profile ? 'Ubah profil' : 'Isi profil' }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding profile-editor">
+      <ion-item>
+        <ion-input label="Nama lengkap" labelPlacement="floating" [(ngModel)]="profileDraft.nama"
+                   autocomplete="name" required></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-input label="Asal daerah" labelPlacement="floating" [(ngModel)]="profileDraft.asal"
+                   autocomplete="address-level2" required></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-select label="Status" labelPlacement="floating" interface="popover"
+                    [(ngModel)]="profileDraft.status" required>
+          <ion-select-option *ngFor="let status of statusPilihan" [value]="status">{{ status }}</ion-select-option>
+        </ion-select>
+      </ion-item>
+      <ion-item *ngIf="profileDraft.status === 'Lainnya'">
+        <ion-input label="Status lainnya" labelPlacement="floating" [(ngModel)]="profileDraft.statusLainnya"
+                   required></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-input label="Instansi/tempat kerja (opsional)" labelPlacement="floating"
+                   [(ngModel)]="profileDraft.instansi"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-textarea label="Bio (opsional)" labelPlacement="floating" [(ngModel)]="profileDraft.bio"
+                      [autoGrow]="true" rows="3" maxlength="120" [counter]="true"></ion-textarea>
+      </ion-item>
+      <div class="profile-modal-actions">
+        <ion-button expand="block" fill="outline" (click)="batalEditProfil()" [disabled]="savingProfile">Batal</ion-button>
+        <ion-button expand="block" color="primary" (click)="simpanProfil()" [disabled]="savingProfile">
+          <ion-spinner *ngIf="savingProfile" name="dots"></ion-spinner>
+          <span *ngIf="!savingProfile">Simpan</span>
+        </ion-button>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>
