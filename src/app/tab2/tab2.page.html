@@ -32,14 +32,41 @@
                 <span class="label-hari">HARI {{ i + 1 }}</span>
                 <div class="ringkasan-hari">
                   <span>{{ ringkasan(hari).jumlahTempat }} tempat</span>
-                  <span>{{ jarakTampilan(ringkasan(hari).totalJarak) }}</span>
-                  <span>{{ waktuTampilan(ringkasan(hari).estimasiMenit) }}</span>
+                  @if (routeState(i); as route) {
+                    @if (route.status === 'loading') {
+                      <span>Menghitung rute jalan...</span>
+                    } @else if (route.status === 'ready' && route.route) {
+                      <span>{{ jarakTampilan(route.route.distanceMeters) }} · {{ estimasiRute(route.route) }}</span>
+                    } @else if (route.status === 'partial' && route.route) {
+                      <span>Rute sebagian · {{ route.route.failedLegs }} ruas gagal</span>
+                    } @else if (route.status === 'error') {
+                      <span>Rute gagal dihitung</span>
+                    } @else if (route.status === 'single') {
+                      <span>1 destinasi · rute tidak diperlukan</span>
+                    } @else {
+                      <span>Belum ada destinasi</span>
+                    }
+                  }
                 </div>
                 <p class="progres">{{ ringkasan(hari).jumlahDikunjungi }} dari {{ ringkasan(hari).jumlahTempat }} dikunjungi</p>
               </ion-label>
               <ion-icon slot="end" name="chevron-down-outline" aria-hidden="true"></ion-icon>
             </ion-item>
             <div class="isi-hari" slot="content">
+              @if (routeState(i); as routeState) {
+                @if (routeState.message) {
+                  <p class="route-error">{{ routeState.message }}</p>
+                }
+                @if (routeState.route) {
+                  @for (leg of routeState.route.legs; track leg.from.key + ':' + leg.to.key; let legIndex = $index) {
+                    @if (leg.error) {
+                      <p class="route-error">
+                        Ruas {{ legIndex + 1 }} ({{ leg.from.name }} → {{ leg.to.name }}): {{ leg.error }}
+                      </p>
+                    }
+                  }
+                }
+              }
               @if (hari.placeKeys.length > 0) {
                 <ion-reorder-group [disabled]="false" (ionItemReorder)="urutkanTempat($event, i)">
                   @for (key of hari.placeKeys; track key; let j = $index) {
@@ -75,7 +102,7 @@
                 <p class="hari-kosong">Belum ada tempat di hari ini.</p>
               }
               <div class="aksi-hari">
-                <ion-button fill="outline" color="primary" size="small" (click)="lihatPeta(hari)">
+                <ion-button fill="outline" color="primary" size="small" (click)="lihatPeta(hari, i)">
                   <ion-icon slot="start" name="map-outline"></ion-icon>Lihat di peta
                 </ion-button>
                 <ion-button fill="outline" color="secondary" size="small" (click)="bukaTambahTempat(i)">

@@ -1,19 +1,52 @@
 {
   "rules": {
     "points": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$id": {
-        ".validate": "newData.hasChildren(['name', 'coordinates', 'category'])"
+      "default": {
+        ".read": "auth != null",
+        ".write": false,
+        "$placeKey": {
+          ".validate": "newData.hasChildren(['name', 'coordinates', 'category'])",
+          "cover": {
+            ".validate": "newData.isString() && newData.val().length < 150000"
+          }
+        }
+      },
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "$placeKey": {
+            ".validate": "newData.hasChildren(['name', 'coordinates', 'category'])",
+            "cover": {
+              ".validate": "newData.isString() && newData.val().length < 150000"
+            }
+          }
+        }
+      },
+      "$legacyPlaceKey": {
+        ".read": false,
+        ".write": false
       }
     },
     "photos": {
-      "$placeKey": {
+      "default": {
         ".read": "auth != null",
-        ".write": "auth != null",
-        "$photoId": {
-          ".validate": "newData.hasChildren(['data', 'caption', 'uid', 'createdAt']) && newData.child('data').isString() && newData.child('data').val().length < 400000"
+        ".write": false
+      },
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "$placeKey": {
+            "$photoId": {
+              ".validate": "newData.hasChildren(['data', 'caption', 'uid', 'createdAt']) && newData.child('data').isString() && newData.child('data').val().length < 400000 && newData.child('uid').val() === auth.uid"
+            }
+          }
         }
+      },
+      "$legacyPlaceKey": {
+        ".read": false,
+        ".write": false
       }
     },
     "stamps": {

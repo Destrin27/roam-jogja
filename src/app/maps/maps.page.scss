@@ -1,5 +1,36 @@
 :host { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 ion-content.map-content { flex: 1; min-height: 0; }
+.route-panel {
+  position: absolute;
+  top: 108px;
+  left: 10px;
+  z-index: 1250;
+  width: min(360px, calc(100% - 20px));
+  max-height: 36%;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--app-line);
+  border-radius: 12px;
+  background: var(--app-card);
+  color: var(--app-text);
+  box-shadow: 0 4px 16px rgb(34 24 20 / 18%);
+  pointer-events: auto;
+}
+.route-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.route-panel-heading > div { display: grid; gap: 2px; }
+.route-panel-heading strong { font-size: 0.84rem; }
+.route-kicker { color: var(--app-primary); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.08em; }
+.route-panel ion-select { max-width: 130px; min-height: 34px; padding: 4px 8px; border: 1px solid var(--app-line); border-radius: 8px; font-size: 0.75rem; }
+.route-status { display: flex; align-items: center; gap: 8px; padding: 8px 0; color: var(--app-muted); font-size: 0.75rem; }
+.route-status ion-spinner { width: 18px; height: 18px; }
+.route-status-text, .route-error { margin: 8px 0; font-size: 0.74rem; line-height: 1.4; }
+.route-error { color: var(--app-primary); }
+.route-stop-list { display: grid; gap: 5px; margin: 8px 0; padding: 0; list-style: none; }
+.route-stop-list li { display: flex; align-items: center; gap: 7px; font-size: 0.72rem; }
+.route-stop-list li span { display: grid; width: 20px; height: 20px; flex: none; place-items: center; border-radius: 50%; background: var(--app-primary); color: var(--app-white); font-size: 0.65rem; font-weight: 700; }
+.route-leg-error { margin: 4px 0; }
+.route-attribution { display: block; margin-top: 7px; color: var(--app-muted); font-size: 0.6rem; }
+.route-attribution a { color: var(--app-primary); }
 .visit-done {
   grid-column: 1 / -1;
   display: flex;

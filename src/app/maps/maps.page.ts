@@ -2,13 +2,15 @@
 
 import { ChangeDetectorRef, Component, NgZone, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController, Platform, ToastController } from '@ionic/angular';
 import L from 'leaflet';
 import 'leaflet.markercluster';
 import { Subscription } from 'rxjs';
-import { DataService, FotoTempat } from '../data.service';
+import { AuthService } from '../auth.service';
+import { DataService, FotoTempat, PlanData } from '../data.service';
 import { formatJarak, jarakMeter } from '../geo';
 import { buatPin } from '../pin';
+import { RoadRoute, RouteStop, RoutingService } from '../routing.service';
 import { StempelService } from '../stempel.service';
 import { KATEGORI, Wisata, getKategori, parseKoordinat } from '../wisata.model';
 
@@ -20,9 +22,12 @@ import { KATEGORI, Wisata, getKategori, parseKoordinat } from '../wisata.model';
 })
 export class MapsPage implements OnDestroy {
   private data = inject(DataService);
+  private auth = inject(AuthService);
+  private routing = inject(RoutingService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private alertCtrl = inject(AlertController);
+  private platform = inject(Platform);
   private toastCtrl = inject(ToastController);
   private stempel = inject(StempelService);
   private zone = inject(NgZone);
@@ -54,16 +59,31 @@ export class MapsPage implements OnDestroy {
   private fokusTertunda: string | null = null;
   private berhenti?: () => void;
   private berhentiStempel?: () => void;
+  private berhentiRencana?: () => void;
   private berhentiFoto?: () => void;
   private berhentiRute?: Subscription;
+  private berhentiTombolKembali?: Subscription;
   private stamps: Record<string, number> = {};
   private ruteKeys: string[] = [];
-  private fitRuteTertunda = false;
+  rencana: PlanData = { days: [] };
+  private routeGeneration = 0;
+  private routeFingerprint = '';
   private petaAktif = false;
+  private normalMapView?: { center: L.LatLng; zoom: number };
+  routeDayIndex: number | null = null;
+  routeStops: RouteStop[] = [];
+  routeStatus: 'idle' | 'loading' | 'ready' | 'partial' | 'error' | 'empty' | 'single' = 'idle';
+  routeResult?: RoadRoute;
+  routeErrorMessage?: string;
+
+  get modeRute(): boolean {
+    return this.routeDayIndex !== null || this.ruteKeys.length > 0;
+  }
 
   // Halaman tab di-cache oleh Ionic, jadi peta hanya dibuat saat pertama kali masuk.
   ionViewDidEnter() {
     this.petaAktif = true;
+    this.pasangPenangananTombolKembali();
     if (!this.map) {
       this.buatPeta();
       requestAnimationFrame(() => this.map?.invalidateSize());
@@ -74,23 +94,30 @@ export class MapsPage implements OnDestroy {
     if (fokus) this.fokusKe(fokus);
     if (!this.berhentiRute) {
       this.berhentiRute = this.route.queryParamMap.subscribe((params) => {
-        this.jalankanDiAngular(() => this.setRute(params.get('rute')));
+        this.jalankanDiAngular(() => this.setRute(params.get('rute'), params.get('ruteHari')));
       });
     } else {
-      this.setRute(this.route.snapshot.queryParamMap.get('rute'));
+      this.setRute(
+        this.route.snapshot.queryParamMap.get('rute'),
+        this.route.snapshot.queryParamMap.get('ruteHari')
+      );
     }
   }
 
   ionViewWillLeave() {
     this.petaAktif = false;
-    this.lapisanRute.clearLayers();
+    this.berhentiTombolKembali?.unsubscribe();
+    this.berhentiTombolKembali = undefined;
+    this.resetModeRute();
   }
 
   ngOnDestroy() {
     this.berhenti?.();
     this.berhentiStempel?.();
+    this.berhentiRencana?.();
     this.berhentiFoto?.();
     this.berhentiRute?.unsubscribe();
+    this.berhentiTombolKembali?.unsubscribe();
     if (this.detailCloseTimer) clearTimeout(this.detailCloseTimer);
     this.resolveDetailClose?.();
     this.lapisanRute.clearLayers();
@@ -157,6 +184,25 @@ export class MapsPage implements OnDestroy {
         this.gambar();
       });
     });
+    const uid = this.auth.currentUser?.uid;
+    if (uid) {
+      this.berhentiRencana = this.data.watchPlan(
+        uid,
+        (plan) => this.jalankanDiAngular(() => {
+          this.rencana = plan;
+          this.routeErrorMessage = undefined;
+          if (this.routeDayIndex !== null) {
+            this.ruteKeys = plan.days[this.routeDayIndex]?.placeKeys ?? [];
+            this.gambarRute(true);
+          }
+        }),
+        () => this.jalankanDiAngular(() => {
+          this.routeErrorMessage = 'Rencana tidak dapat dimuat untuk menghitung rute.';
+          this.routeStatus = 'error';
+          this.changeDetector.markForCheck();
+        })
+      );
+    }
   }
 
   setFilter(id: string) {
@@ -202,36 +248,132 @@ export class MapsPage implements OnDestroy {
     if (this.fokusTertunda) this.fokusKe(this.fokusTertunda);
   }
 
-  private setRute(value: string | null) {
-    this.ruteKeys = value ? value.split(',').map((key) => key.trim()).filter(Boolean) : [];
-    this.fitRuteTertunda = this.ruteKeys.length > 0;
-    this.gambarRute();
-  }
-
-  private gambarRute() {
-    this.lapisanRute.clearLayers();
-    if (!this.petaAktif || !this.map || this.ruteKeys.length === 0) {
-      this.fitRuteTertunda = false;
+  private setRute(value: string | null, routeDay: string | null) {
+    if (routeDay === null && !value?.trim()) {
+      this.resetModeRute();
       return;
     }
 
-    const stops = this.ruteKeys
-      .map((key) => this.daftar.find((place) => place.key === key))
-      .filter((place): place is Wisata => !!place)
-      .map((place) => ({ place, koordinat: parseKoordinat(place.coordinates) }))
-      .filter((stop): stop is { place: Wisata; koordinat: [number, number] } => !!stop.koordinat);
-    if (stops.length === 0) return;
-
-    const coordinates = stops.map((stop) => stop.koordinat);
-    if (coordinates.length > 1) {
-      L.polyline(coordinates, {
-        color: '#B5452E',
-        weight: 4,
-        opacity: 0.88,
-        lineJoin: 'round',
-      }).addTo(this.lapisanRute);
+    if (this.routeDayIndex === null && this.ruteKeys.length === 0 && this.map) {
+      this.normalMapView = { center: this.map.getCenter(), zoom: this.map.getZoom() };
     }
+
+    const index = routeDay === null ? Number.NaN : Number(routeDay);
+    this.routeDayIndex = Number.isInteger(index) && index >= 0 ? index : null;
+    this.ruteKeys = this.routeDayIndex === null
+      ? value?.split(',').map((key) => key.trim()).filter(Boolean) ?? []
+      : this.rencana.days[this.routeDayIndex]?.placeKeys ?? [];
+    this.routeErrorMessage = undefined;
+    this.gambarRute(true);
+  }
+
+  private pasangPenangananTombolKembali() {
+    if (this.berhentiTombolKembali) return;
+    this.berhentiTombolKembali = this.platform.backButton.subscribeWithPriority(10, (lanjut) => {
+      if (!this.modeRute) {
+        lanjut();
+        return;
+      }
+      void this.kembaliKePetaBiasa();
+    });
+  }
+
+  async kembaliKePetaBiasa() {
+    if (!this.modeRute) return;
+    try {
+      const navigated = await this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { rute: null, ruteHari: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+      if (!navigated) await this.pesan('Tampilan peta biasa tidak dapat dipulihkan. Coba lagi.');
+    } catch {
+      await this.pesan('Tampilan peta biasa tidak dapat dipulihkan. Coba lagi.');
+    }
+  }
+
+  private resetModeRute() {
+    this.routeGeneration++;
+    this.routeFingerprint = '';
+    this.ruteKeys = [];
+    this.routeDayIndex = null;
+    this.routeStops = [];
+    this.routeStatus = 'idle';
+    this.routeResult = undefined;
+    this.routeErrorMessage = undefined;
+    this.lapisanRute.clearLayers();
+    if (this.normalMapView) {
+      this.map?.setView(this.normalMapView.center, this.normalMapView.zoom, { animate: false });
+      this.normalMapView = undefined;
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  private gambarRute(force = false) {
+    const stops = this.ruteKeys.map((key, index) => {
+      const place = this.daftar.find((item) => item.key === key);
+      return {
+        key,
+        name: place?.name ?? `Destinasi ${index + 1} tidak tersedia`,
+        coordinates: place?.coordinates ?? '',
+      };
+    });
+    const fingerprint = JSON.stringify(stops);
+    if (!force && fingerprint === this.routeFingerprint) return;
+    this.routeFingerprint = fingerprint;
+    const generation = ++this.routeGeneration;
+    this.lapisanRute.clearLayers();
+    this.routeStops = stops;
+    this.routeResult = undefined;
+
+    if (!this.petaAktif || !this.map) {
+      this.routeStatus = 'idle';
+      return;
+    }
+    if (stops.length === 0) {
+      this.routeStatus = 'empty';
+      return;
+    }
+
+    this.gambarNomorRute(stops);
+    const validStops = stops.filter((stop) => !!parseKoordinat(stop.coordinates));
+    if (stops.length === 1) {
+      this.routeStatus = validStops.length ? 'single' : 'error';
+      this.routeErrorMessage = validStops.length ? undefined : 'Koordinat destinasi tidak tersedia.';
+      const point = validStops[0] ? parseKoordinat(validStops[0].coordinates) : null;
+      if (point) this.fitRute([point]);
+      return;
+    }
+
+    this.routeStatus = 'loading';
+    this.routeErrorMessage = undefined;
+    void this.routing.calculate(stops).then((route) => {
+      if (generation !== this.routeGeneration || !this.petaAktif) return;
+      this.jalankanDiAngular(() => {
+        this.routeResult = route;
+        this.routeStatus = route.failedLegs === 0
+          ? 'ready'
+          : route.successfulLegs > 0 ? 'partial' : 'error';
+        this.gambarGeometriRute(route);
+        this.changeDetector.markForCheck();
+      });
+    }).catch((error: unknown) => {
+      if (generation !== this.routeGeneration || !this.petaAktif) return;
+      this.jalankanDiAngular(() => {
+        this.routeStatus = 'error';
+        this.routeErrorMessage = error instanceof Error
+          ? error.message
+          : 'Rute tidak dapat dihitung. Coba lagi.';
+        this.changeDetector.markForCheck();
+      });
+    });
+  }
+
+  private gambarNomorRute(stops: RouteStop[]) {
     stops.forEach((stop, index) => {
+      const koordinat = parseKoordinat(stop.coordinates);
+      if (!koordinat || !this.map) return;
       const number = index + 1;
       const icon = L.divIcon({
         className: '',
@@ -239,18 +381,74 @@ export class MapsPage implements OnDestroy {
         iconSize: [30, 30],
         iconAnchor: [15, 15],
       });
-      L.marker(stop.koordinat, {
+      L.marker(koordinat, {
         icon,
-        title: `Pemberhentian ${number}: ${stop.place.name}`,
+        title: `Pemberhentian ${number}: ${stop.name}`,
         keyboard: true,
         bubblingMouseEvents: false,
       }).addTo(this.lapisanRute);
     });
+  }
 
-    if (this.fitRuteTertunda) {
-      this.map.fitBounds(L.latLngBounds(coordinates).pad(0.15), { maxZoom: 16 });
-      this.fitRuteTertunda = false;
+  private gambarGeometriRute(route: RoadRoute) {
+    const geometries = route.legs
+      .filter((leg) => !leg.error && leg.geometry.length > 0)
+      .map((leg) => leg.geometry);
+    if (geometries.length > 0) {
+      L.polyline(geometries, {
+        color: '#fff',
+        weight: 9,
+        opacity: 0.9,
+        lineJoin: 'round',
+        interactive: false,
+      }).addTo(this.lapisanRute);
+      L.polyline(geometries, {
+        color: '#B5452E',
+        weight: 5,
+        opacity: 0.95,
+        lineJoin: 'round',
+        interactive: false,
+      }).addTo(this.lapisanRute);
     }
+
+    const coordinates = route.legs.flatMap((leg) => leg.geometry);
+    coordinates.push(...this.routeStops
+      .map((stop) => parseKoordinat(stop.coordinates))
+      .filter((point): point is [number, number] => !!point));
+    this.fitRute(coordinates);
+  }
+
+  private fitRute(coordinates: [number, number][]) {
+    if (!this.map || coordinates.length === 0) return;
+    if (coordinates.length === 1) {
+      this.map.setView(coordinates[0], 16);
+      return;
+    }
+    this.map.fitBounds(L.latLngBounds(coordinates).pad(0.15), { maxZoom: 16 });
+  }
+
+  async pilihHariRute(value: number | string) {
+    const index = Number(value);
+    if (!Number.isInteger(index) || index < 0 || index >= this.rencana.days.length) return;
+    const navigated = await this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { ruteHari: index, rute: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    if (!navigated) await this.pesan('Hari rencana tidak dapat dibuka.');
+  }
+
+  routeDuration(seconds: number): string {
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return `sekitar ${minutes} menit`;
+    const hours = Math.floor(minutes / 60);
+    const remainder = minutes % 60;
+    return remainder ? `sekitar ${hours} jam ${remainder} menit` : `sekitar ${hours} jam`;
+  }
+
+  formatRouteDistance(meters: number): string {
+    return formatJarak(meters);
   }
 
   kategoriMeta(category: string) {
@@ -269,7 +467,7 @@ export class MapsPage implements OnDestroy {
       this.fotoTempat = [];
       this.fotoLayarPenuh = null;
       this.berhentiFoto = this.data.watchPhotos(
-        w.key,
+        w,
         (photos) => this.jalankanDiAngular(() => { this.fotoTempat = photos; }),
         () => this.pesan('Foto tempat tidak dapat dimuat.')
       );
@@ -327,13 +525,19 @@ export class MapsPage implements OnDestroy {
   }
 
   async tambahFoto(w: Wisata) {
+    if (!this.data.canManagePoint(w)) return;
     await this.tutupDetail();
     if (w.key) await this.router.navigate(['/formwisata', w.key]);
   }
 
   async ubah(w: Wisata) {
+    if (!this.data.canManagePoint(w)) return;
     await this.tutupDetail();
     if (w.key) await this.router.navigate(['/formwisata', w.key]);
+  }
+
+  canManage(w: Wisata): boolean {
+    return this.data.canManagePoint(w);
   }
 
   bukaRute(w: Wisata, event: MouseEvent) {
@@ -427,6 +631,7 @@ export class MapsPage implements OnDestroy {
   }
 
   async konfirmasiHapus(w: Wisata) {
+    if (!this.data.canManagePoint(w)) return;
     const alert = await this.alertCtrl.create({
       header: 'Hapus tempat?',
       message: `${w.name} akan dihapus dari database.`,

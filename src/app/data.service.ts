@@ -34,11 +34,14 @@ export interface FotoTempat extends FotoData {
   photoId: string;
 }
 
+interface LokasiTempat {
+  source: 'default' | 'user';
+  uid?: string;
+  placeKey: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DataService {
-  private pointsRef = ref(database, 'points');
-
-  // Firebase menolak nilai undefined, jadi semua field dipastikan terisi
   private bersihkan(p: Wisata) {
     return {
       name: p.name,
@@ -49,49 +52,171 @@ export class DataService {
     };
   }
 
+  private identitas(source: 'default' | 'user', placeKey: string, uid?: string): string {
+    return source === 'default'
+      ? `default:${placeKey}`
+      : `user:${encodeURIComponent(uid!)}:${placeKey}`;
+  }
+
+  private lokasi(key: string): LokasiTempat | null {
+    if (key.startsWith('default:')) {
+      const placeKey = key.slice('default:'.length);
+      return placeKey ? { source: 'default', placeKey } : null;
+    }
+    if (key.startsWith('user:')) {
+      const remainder = key.slice('user:'.length);
+      const separator = remainder.indexOf(':');
+      if (separator <= 0 || !remainder.slice(separator + 1)) return null;
+      try {
+        return {
+          source: 'user',
+          uid: decodeURIComponent(remainder.slice(0, separator)),
+          placeKey: remainder.slice(separator + 1),
+        };
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  private pathPoint(location: LokasiTempat): string {
+    return location.source === 'default'
+      ? `points/default/${location.placeKey}`
+      : `points/users/${location.uid}/${location.placeKey}`;
+  }
+
+  private pathFoto(location: LokasiTempat): string {
+    return location.source === 'default'
+      ? `photos/default/${location.placeKey}`
+      : `photos/users/${location.uid}/${location.placeKey}`;
+  }
+
+  private dariSnapshot(value: Record<string, Wisata>, source: 'default' | 'user', uid?: string): Wisata[] {
+    return Object.entries(value).map(([placeKey, place]) => ({
+      ...place,
+      key: this.identitas(source, placeKey, uid),
+      source,
+      ...(uid ? { ownerUid: uid } : {}),
+    }));
+  }
+
+  private seedDefault(): Wisata[] {
+    return SEED_WISATA.map((place) => {
+      const slug = place.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const placeKey = `seed-${slug}`;
+      return { ...place, key: this.identitas('default', placeKey), source: 'default' };
+    });
+  }
+
+  canManagePoint(place: Wisata): boolean {
+    const uid = auth.currentUser?.uid;
+    return place.source === 'user' && !!uid && place.ownerUid === uid;
+  }
+
+  private ownedLocation(key: string): LokasiTempat {
+    const location = this.lokasi(key);
+    if (!location || location.source !== 'user' || !auth.currentUser?.uid ||
+        location.uid !== auth.currentUser.uid) {
+      throw new Error('Destinasi bukan milik akun yang sedang login.');
+    }
+    return location;
+  }
+
   // CREATE
-  savePoint(point: Wisata) {
-    const pointRef = push(this.pointsRef);
-    return set(pointRef, this.bersihkan(point)).then(() => pointRef);
+  async savePoint(point: Wisata): Promise<{ key: string }> {
+    const uid = auth.currentUser?.uid;
+    if (!uid) throw new Error('Pengguna belum login.');
+    const pointRef = push(ref(database, `points/users/${uid}`));
+    if (!pointRef.key) throw new Error('ID tempat tidak dapat dibuat.');
+    await set(pointRef, this.bersihkan(point));
+    return { key: this.identitas('user', pointRef.key, uid) };
   }
 
   // READ (satu data)
   async getPoint(key: string): Promise<Wisata | null> {
-    const snap = await get(ref(database, `points/${key}`));
-    return snap.exists() ? { ...(snap.val() as Wisata), key } : null;
+    const location = this.lokasi(key);
+    if (!location) return null;
+    if (location.source === 'user' && location.uid !== auth.currentUser?.uid) return null;
+    const snap = await get(ref(database, this.pathPoint(location)));
+    if (snap.exists()) {
+      return {
+        ...(snap.val() as Wisata),
+        key,
+        source: location.source,
+        ...(location.uid ? { ownerUid: location.uid } : {}),
+      };
+    }
+    if (location.source !== 'default') return null;
+
+    const defaults = await get(ref(database, 'points/default'));
+    if (defaults.exists()) return null;
+    return this.seedDefault().find((place) => place.key === key) ?? null;
   }
 
   // READ (realtime): callback dipanggil setiap data di Firebase berubah
   watchPoints(onData: (list: Wisata[]) => void, onError?: (e: Error) => void): Unsubscribe {
-    return onValue(
-      this.pointsRef,
+    const uid = auth.currentUser?.uid;
+    if (!uid) {
+      onError?.(new Error('Pengguna belum login.'));
+      return () => undefined;
+    }
+
+    let defaults: Wisata[] | null = null;
+    let personal: Wisata[] | null = null;
+    const emit = () => {
+      if (!defaults || !personal) return;
+      const combined = (defaults.length ? defaults : this.seedDefault()).concat(personal);
+      onData(combined.sort((a, b) => a.name.localeCompare(b.name)));
+    };
+    const stopDefaults = onValue(
+      ref(database, 'points/default'),
       (snap) => {
-        const val = (snap.val() || {}) as Record<string, Wisata>;
-        const list = Object.entries(val)
-          .map(([key, v]) => ({ ...v, key }))
-          .sort((a, b) => a.name.localeCompare(b.name));
-        onData(list);
+        const values = (snap.val() || {}) as Record<string, Wisata>;
+        defaults = this.dariSnapshot(values, 'default');
+        emit();
       },
-      (err) => onError?.(err)
+      (error) => onError?.(error)
     );
+    const stopPersonal = onValue(
+      ref(database, `points/users/${uid}`),
+      (snap) => {
+        const values = (snap.val() || {}) as Record<string, Wisata>;
+        personal = this.dariSnapshot(values, 'user', uid);
+        emit();
+      },
+      (error) => onError?.(error)
+    );
+    return () => {
+      stopDefaults();
+      stopPersonal();
+    };
   }
 
   // UPDATE
   updatePoint(key: string, point: Wisata) {
-    return update(ref(database, `points/${key}`), this.bersihkan(point));
+    const location = this.ownedLocation(key);
+    return update(ref(database, this.pathPoint(location)), this.bersihkan(point));
   }
 
   // DELETE
   deletePoint(key: string) {
+    const location = this.ownedLocation(key);
     return update(ref(database), {
-      [`points/${key}`]: null,
-      [`photos/${key}`]: null,
+      [this.pathPoint(location)]: null,
+      [this.pathFoto(location)]: null,
     });
   }
 
-  watchPhotos(placeKey: string, onData: (photos: FotoTempat[]) => void, onError?: (e: Error) => void): Unsubscribe {
+  watchPhotos(place: Wisata, onData: (photos: FotoTempat[]) => void, onError?: (e: Error) => void): Unsubscribe {
+    const location = place.key ? this.lokasi(place.key) : null;
+    if (!location || (location.source === 'user' && location.uid !== auth.currentUser?.uid)) {
+      onError?.(new Error('Foto destinasi tidak dapat diakses.'));
+      return () => undefined;
+    }
     return onValue(
-      ref(database, `photos/${placeKey}`),
+      ref(database, this.pathFoto(location)),
       (snap) => {
         const values = (snap.val() || {}) as Record<string, FotoData>;
         const photos = Object.entries(values)
@@ -107,8 +232,8 @@ export class DataService {
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Pengguna belum login.');
     if (data.length >= 400000) throw new Error('Ukuran data foto melewati batas.');
-
-    const photoRef = push(ref(database, `photos/${placeKey}`));
+    const location = this.ownedLocation(placeKey);
+    const photoRef = push(ref(database, this.pathFoto(location)));
     if (!photoRef.key) throw new Error('ID foto tidak dapat dibuat.');
     const photo: FotoData = { data, caption: caption.trim(), uid, createdAt: Date.now() };
     await set(photoRef, photo);
@@ -116,30 +241,19 @@ export class DataService {
   }
 
   updatePhotoCaption(placeKey: string, photoId: string, caption: string) {
-    return update(ref(database, `photos/${placeKey}/${photoId}`), { caption: caption.trim() });
+    const location = this.ownedLocation(placeKey);
+    return update(ref(database, `${this.pathFoto(location)}/${photoId}`), { caption: caption.trim() });
   }
 
   deletePhoto(placeKey: string, photoId: string) {
-    return remove(ref(database, `photos/${placeKey}/${photoId}`));
+    const location = this.ownedLocation(placeKey);
+    return remove(ref(database, `${this.pathFoto(location)}/${photoId}`));
   }
 
   setCover(placeKey: string, cover: string | null) {
-    const coverRef = ref(database, `points/${placeKey}/cover`);
+    const location = this.ownedLocation(placeKey);
+    const coverRef = ref(database, `${this.pathPoint(location)}/cover`);
     return cover ? set(coverRef, cover) : remove(coverRef);
-  }
-
-  // Isi database dengan data awal (tidak menduplikasi nama yang sudah ada)
-  async importDataAwal(): Promise<number> {
-    const snap = await get(this.pointsRef);
-    const ada = new Set((Object.values(snap.val() || {}) as Wisata[]).map((w) => w.name));
-    let n = 0;
-    for (const w of SEED_WISATA) {
-      if (!ada.has(w.name)) {
-        await push(this.pointsRef, this.bersihkan(w));
-        n++;
-      }
-    }
-    return n;
   }
 
   // ---- STEMPEL (disimpan per pengguna: stamps/{uid}/{keyTempat} = waktu cap) ----

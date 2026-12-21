@@ -1,6 +1,11 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="peta-toolbar">
     <ion-title>Peta lokasi</ion-title>
+    <ion-buttons slot="start" *ngIf="modeRute">
+      <ion-button (click)="kembaliKePetaBiasa()" aria-label="Kembali ke peta biasa">
+        <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
     <ion-buttons slot="end">
       <ion-button routerLink="/formwisata" aria-label="Tambah tempat">
         <ion-icon slot="icon-only" name="add-outline"></ion-icon>
@@ -33,6 +38,71 @@
       </div>
     </div>
 
+    @if (routeDayIndex !== null || routeStops.length > 0) {
+      <section class="route-panel" aria-live="polite" aria-label="Ringkasan rute perjalanan">
+        <div class="route-panel-heading">
+          <div>
+            <span class="route-kicker">RENCANA PERJALANAN</span>
+            <strong>{{ routeDayIndex === null ? 'Rute destinasi' : 'Hari ' + (routeDayIndex + 1) }}</strong>
+          </div>
+          @if (routeDayIndex !== null) {
+            <ion-select
+              aria-label="Pilih hari perjalanan"
+              interface="popover"
+              [value]="routeDayIndex"
+              [disabled]="rencana.days.length === 0"
+              (ionChange)="pilihHariRute($event.detail.value)">
+              @for (day of rencana.days; track $index; let i = $index) {
+                <ion-select-option [value]="i">Hari {{ i + 1 }}</ion-select-option>
+              }
+            </ion-select>
+          }
+        </div>
+
+        @if (routeStatus === 'loading') {
+          <div class="route-status"><ion-spinner name="dots"></ion-spinner><span>Menghitung rute jalan...</span></div>
+        } @else if (routeErrorMessage) {
+          <p class="route-error">{{ routeErrorMessage }}</p>
+        } @else if (routeStatus === 'empty') {
+          <p class="route-status-text">Belum ada destinasi pada hari ini.</p>
+        } @else if (routeStatus === 'single') {
+          <p class="route-status-text">Satu destinasi dipilih. Tambahkan destinasi lain untuk menghitung rute jalan.</p>
+        } @else if (routeResult && routeStatus === 'ready') {
+          <p class="route-status-text">
+            {{ formatRouteDistance(routeResult.distanceMeters) }} · {{ routeDuration(routeResult.durationSeconds) }}
+          </p>
+        } @else if (routeResult && routeStatus === 'partial') {
+          <p class="route-error">
+            Rute sebagian tersedia: {{ formatRouteDistance(routeResult.distanceMeters) }} pada ruas berhasil;
+            {{ routeResult.failedLegs }} ruas gagal dihitung.
+          </p>
+        } @else if (routeResult) {
+          <p class="route-error">Tidak ada ruas yang berhasil dihitung.</p>
+        }
+
+        @if (routeStops.length > 0) {
+          <ol class="route-stop-list">
+            @for (stop of routeStops; track $index; let i = $index) {
+              <li><span>{{ i + 1 }}</span>{{ stop.name }}</li>
+            }
+          </ol>
+        }
+        @if (routeResult) {
+          @for (leg of routeResult.legs; track leg.from.key + ':' + leg.to.key; let i = $index) {
+            @if (leg.error) {
+              <p class="route-error route-leg-error">
+                Ruas {{ i + 1 }} ({{ leg.from.name }} → {{ leg.to.name }}): {{ leg.error }}
+              </p>
+            }
+          }
+        }
+        <small class="route-attribution">
+          Rute kendaraan · <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> ·
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+        </small>
+      </section>
+    }
+
     <button class="locate-control" type="button" (click)="cariPosisi()" aria-label="Lokasi saya">
       <ion-icon name="locate-outline"></ion-icon>
     </button>
@@ -62,9 +132,11 @@
                     [attr.aria-label]="photo.caption || 'Lihat foto dokumentasi'" (click)="lihatFoto(photo)">
               <img [src]="photo.data" [alt]="photo.caption || 'Foto dokumentasi'">
             </button>
-            <button class="doc-add" type="button" aria-label="Tambah dokumentasi" (click)="tambahFoto(w)">
-              <ion-icon name="add-outline"></ion-icon>
-            </button>
+            @if (canManage(w)) {
+              <button class="doc-add" type="button" aria-label="Tambah dokumentasi" (click)="tambahFoto(w)">
+                <ion-icon name="add-outline"></ion-icon>
+              </button>
+            }
           </div>
         </section>
         <div class="sheet-actions">
@@ -82,14 +154,16 @@
              (click)="bukaRute(w, $event)">
             <ion-icon name="navigate-outline"></ion-icon><span>Rute</span>
           </a>
-          <ion-button fill="outline" (click)="ubah(w)">
-            <ion-icon slot="start" name="create-outline"></ion-icon>
-            Ubah
-          </ion-button>
-          <ion-button fill="outline" color="danger" (click)="konfirmasiHapus(w)">
-            <ion-icon slot="start" name="trash-outline"></ion-icon>
-            Hapus
-          </ion-button>
+          @if (canManage(w)) {
+            <ion-button fill="outline" (click)="ubah(w)">
+              <ion-icon slot="start" name="create-outline"></ion-icon>
+              Ubah
+            </ion-button>
+            <ion-button fill="outline" color="danger" (click)="konfirmasiHapus(w)">
+              <ion-icon slot="start" name="trash-outline"></ion-icon>
+              Hapus
+            </ion-button>
+          }
         </div>
       </div>
     </section>

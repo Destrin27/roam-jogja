@@ -1,13 +1,20 @@
 import { Router } from '@angular/router';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { AlertController, ToastController } from '@ionic/angular';
 import type { ItemReorderEventDetail } from '@ionic/angular';
 import { Unsubscribe } from 'firebase/database';
 import { DataService, PlanData, PlanHari } from '../data.service';
 import { formatJarak, jarakMeter } from '../geo';
 import { PlanService } from '../plan.service';
+import { RoadRoute, RoutingService } from '../routing.service';
 import { StempelService } from '../stempel.service';
 import { KATEGORI, KategoriId, Wisata, parseKoordinat } from '../wisata.model';
+
+interface RouteSummaryState {
+  status: 'loading' | 'ready' | 'partial' | 'error' | 'empty' | 'single';
+  route?: RoadRoute;
+  message?: string;
+}
 
 @Component({
   selector: 'app-tab2',
@@ -18,10 +25,12 @@ import { KATEGORI, KategoriId, Wisata, parseKoordinat } from '../wisata.model';
 export class Tab2Page implements OnInit, OnDestroy {
   private data = inject(DataService);
   private planService = inject(PlanService);
+  private routing = inject(RoutingService);
   private stempel = inject(StempelService);
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
   private router = inject(Router);
+  private changeDetector = inject(ChangeDetectorRef);
 
   mode: 'mine' | 'sample' = 'mine';
   plan: PlanData = { days: [] };
@@ -37,6 +46,7 @@ export class Tab2Page implements OnInit, OnDestroy {
   jumlahHariOtomatis = 3;
   kategoriOtomatis: KategoriId[] = KATEGORI.map((category) => category.id);
   sedangOtomatis = false;
+  routeStates: RouteSummaryState[] = [];
 
   rencana = [
     {
@@ -74,15 +84,41 @@ export class Tab2Page implements OnInit, OnDestroy {
   private berhentiStempel?: Unsubscribe;
   private tempatSiap = false;
   private rencanaSiap = false;
+  private routeGeneration = 0;
 
   ngOnInit() {
     this.berhentiTempat = this.data.watchPoints(
-      (list) => { this.tempat = list; this.tempatSiap = true; this.perbaruiLoading(); },
-      () => { this.tempatSiap = true; this.perbaruiLoading(); void this.pesan('Tempat tidak bisa dimuat. Cek koneksi.'); }
+      (list) => {
+        this.tempat = list;
+        this.tempatSiap = true;
+        this.perbaruiLoading();
+        this.perbaruiRuteHari();
+      },
+      () => {
+        this.tempatSiap = true;
+        this.perbaruiLoading();
+        this.perbaruiRuteHari();
+        void this.pesan('Tempat tidak bisa dimuat. Cek koneksi.');
+      }
     );
     this.berhentiRencana = this.planService.watch(
-      (plan) => { this.plan = plan; this.rencanaSiap = true; this.perbaruiLoading(); },
-      () => { this.rencanaSiap = true; this.perbaruiLoading(); void this.pesan('Rencana tidak bisa dimuat. Cek koneksi dan aturan database.'); }
+      (plan) => {
+        this.plan = plan;
+        this.rencanaSiap = true;
+        this.perbaruiLoading();
+        this.perbaruiRuteHari();
+      },
+      () => {
+        this.rencanaSiap = true;
+        this.routeGeneration++;
+        this.routeStates = this.plan.days.map(() => ({
+          status: 'error',
+          message: 'Rencana tidak dapat dimuat untuk menghitung rute.',
+        }));
+        this.perbaruiLoading();
+        this.changeDetector.markForCheck();
+        void this.pesan('Rencana tidak bisa dimuat. Cek koneksi dan aturan database.');
+      }
     );
     this.berhentiStempel = this.stempel.watch(
       (stamps) => { this.stamps = stamps; },
@@ -100,6 +136,57 @@ export class Tab2Page implements OnInit, OnDestroy {
     this.loading = !(this.tempatSiap && this.rencanaSiap);
   }
 
+  private perbaruiRuteHari() {
+    if (!this.tempatSiap || !this.rencanaSiap) return;
+    const generation = ++this.routeGeneration;
+    const days = this.plan.days.map((day) => day.placeKeys.map((key, index) => {
+      const place = this.tempatDenganKey(key);
+      return {
+        key,
+        name: place?.name ?? `Destinasi ${index + 1} tidak tersedia`,
+        coordinates: place?.coordinates ?? '',
+      };
+    }));
+
+    this.routeStates = days.map((stops) => {
+      if (stops.length === 0) return { status: 'empty' };
+      if (stops.length === 1) {
+        return stops[0].coordinates
+          ? { status: 'single' }
+          : { status: 'error', message: 'Koordinat destinasi tidak tersedia.' };
+      }
+      return { status: 'loading' };
+    });
+    this.changeDetector.markForCheck();
+
+    days.forEach((stops, index) => {
+      if (stops.length < 2) return;
+      void this.routing.calculate(stops).then((route) => {
+        if (generation !== this.routeGeneration) return;
+        this.routeStates[index] = {
+          status: route.failedLegs === 0 ? 'ready' : route.successfulLegs > 0 ? 'partial' : 'error',
+          route,
+        };
+        this.changeDetector.markForCheck();
+      }).catch((error: unknown) => {
+        if (generation !== this.routeGeneration) return;
+        this.routeStates[index] = {
+          status: 'error',
+          message: error instanceof Error ? error.message : 'Rute tidak dapat dihitung.',
+        };
+        this.changeDetector.markForCheck();
+      });
+    });
+  }
+
+  routeState(index: number): RouteSummaryState {
+    return this.routeStates[index] ?? { status: 'empty' };
+  }
+
+  estimasiRute(route: RoadRoute): string {
+    return this.waktuTampilan(Math.ceil(route.durationSeconds / 60));
+  }
+
   ringkasan(hari: PlanHari) {
     return this.planService.ringkasanHari(hari, this.tempat, this.stamps);
   }
@@ -109,10 +196,10 @@ export class Tab2Page implements OnInit, OnDestroy {
   }
 
   waktuTampilan(menit: number): string {
-    if (menit < 60) return `${menit} menit jalan`;
+    if (menit < 60) return `${menit} menit berkendara`;
     const jam = Math.floor(menit / 60);
     const sisa = menit % 60;
-    return sisa ? `${jam} j ${sisa} m jalan` : `${jam} jam jalan`;
+    return sisa ? `${jam} j ${sisa} m berkendara` : `${jam} jam berkendara`;
   }
 
   tempatDenganKey(key: string): Wisata | undefined {
@@ -186,18 +273,21 @@ export class Tab2Page implements OnInit, OnDestroy {
     }
   }
 
-  async lihatPeta(hari: PlanHari) {
-    const keys = hari.placeKeys.filter((key) => {
-      const place = this.tempatDenganKey(key);
-      return !!place?.key && !!parseKoordinat(place.coordinates);
-    });
-    if (keys.length === 0) {
-      await this.pesan('Tambahkan tempat dengan koordinat valid sebelum membuka rute.');
+  async lihatPeta(hari: PlanHari, index: number) {
+    if (index < 0 || hari.placeKeys.length === 0) {
+      await this.pesan('Tambahkan setidaknya satu destinasi untuk membuka peta rencana.');
       return;
     }
     try {
-      const opened = await this.router.navigate(['/tabs/maps'], { queryParams: { rute: keys.join(',') } });
-      if (!opened) await this.pesan('Peta tidak dapat dibuka. Coba lagi.');
+      const openedMap = await this.router.navigate(['/tabs/maps']);
+      if (!openedMap) {
+        await this.pesan('Peta tidak dapat dibuka. Coba lagi.');
+        return;
+      }
+      const openedRoute = await this.router.navigate(['/tabs/maps'], {
+        queryParams: { ruteHari: index, rute: null },
+      });
+      if (!openedRoute) await this.pesan('Rute hari ini tidak dapat dibuka. Coba lagi.');
     } catch {
       await this.pesan('Peta tidak dapat dibuka. Coba lagi.');
     }

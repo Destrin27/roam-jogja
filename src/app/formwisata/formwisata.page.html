@@ -6,8 +6,47 @@
 </ion-header>
 
 <ion-content>
+  <section class="location-search ion-padding-horizontal" aria-label="Cari lokasi destinasi">
+    <ion-searchbar
+      placeholder="Cari nama tempat atau alamat..."
+      aria-label="Cari nama tempat atau alamat"
+      [value]="locationQuery"
+      [disabled]="!formReady"
+      [debounce]="0"
+      (ionInput)="cariLokasi($event)">
+    </ion-searchbar>
+
+    @if (locationLoading) {
+      <div class="location-feedback" role="status">
+        <ion-spinner name="dots"></ion-spinner><span>Mencari lokasi...</span>
+      </div>
+    }
+    @if (locationError) {
+      <ion-text color="danger"><p role="status">{{ locationError }}</p></ion-text>
+    }
+    @if (selectedLocationLabel) {
+      <p class="location-feedback location-selected">{{ selectedLocationLabel }}</p>
+    }
+    @if (locationResults.length > 0) {
+      <ion-list class="location-results" aria-label="Hasil pencarian lokasi">
+        @for (result of locationResults; track $index) {
+          <ion-item button detail="false" (click)="pilihLokasi(result)">
+            <ion-label>
+              <h2>{{ result.name }}</h2>
+              <p>{{ result.address || (result.coordinates[0] + ', ' + result.coordinates[1]) }}</p>
+            </ion-label>
+          </ion-item>
+        }
+      </ion-list>
+    }
+    <p class="location-attribution">
+      Pencarian oleh <a href="https://github.com/komoot/photon" target="_blank" rel="noopener">Photon</a> ·
+      © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>
+    </p>
+  </section>
+
   <div id="petaform"></div>
-  <p class="petunjuk">Pilih titik pada peta atau geser penanda. Koordinat disimpan hingga 6 desimal.</p>
+  <p class="petunjuk">Cari lokasi atau pilih titik pada peta. Geser penanda untuk menyesuaikan posisi secara manual.</p>
 
   <div class="ion-padding-horizontal ion-padding-bottom">
     <ion-item>
@@ -25,9 +64,20 @@
                     [autoGrow]="true" rows="3" maxlength="240" [counter]="true"></ion-textarea>
     </ion-item>
 
-    <ion-item>
-      <ion-input class="coordinate-input data-mono" label="Koordinat" labelPlacement="stacked" [value]="form.coordinates" readonly></ion-input>
-    </ion-item>
+    <ion-grid class="ion-no-padding">
+      <ion-row>
+        <ion-col size="6">
+          <ion-item>
+            <ion-input class="coordinate-input data-mono" label="Latitude" labelPlacement="stacked" [value]="latitude" readonly></ion-input>
+          </ion-item>
+        </ion-col>
+        <ion-col size="6">
+          <ion-item>
+            <ion-input class="coordinate-input data-mono" label="Longitude" labelPlacement="stacked" [value]="longitude" readonly></ion-input>
+          </ion-item>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
 
     <ion-item lines="none">
       <ion-label position="stacked">Penilaianmu (0 = belum dinilai)</ion-label>

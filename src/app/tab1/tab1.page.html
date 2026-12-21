@@ -128,8 +128,7 @@
 
     <div class="kosong" *ngIf="!loading && semua.length === 0">
       <h2>Belum ada tempat wisata</h2>
-      <p>Impor {{ jumlahSeed }} tempat awal, atau tambahkan sendiri dengan tombol +.</p>
-      <ion-button color="primary" (click)="impor()">Impor data awal</ion-button>
+      <p>Tambahkan destinasi pribadi dengan tombol +.</p>
     </div>
     <div class="kosong" *ngIf="!loading && semua.length > 0 && hasil.length === 0">
       <p>Tidak ada tempat yang cocok. Ubah kata kunci atau kategori.</p>
@@ -170,9 +169,11 @@
                     [attr.aria-label]="photo.caption || 'Lihat foto dokumentasi'" (click)="lihatFoto(photo)">
               <img [src]="photo.data" [alt]="photo.caption || 'Foto dokumentasi'">
             </button>
-            <button class="doc-add" type="button" aria-label="Tambah dokumentasi" (click)="tambahFoto(w)">
-              <ion-icon name="add-outline"></ion-icon>
-            </button>
+            @if (canManage(w)) {
+              <button class="doc-add" type="button" aria-label="Tambah dokumentasi" (click)="tambahFoto(w)">
+                <ion-icon name="add-outline"></ion-icon>
+              </button>
+            }
           </div>
         </section>
         <ion-button class="lihat-peta" fill="clear" (click)="bukaPeta(w)">
@@ -192,8 +193,10 @@
           <p class="syarat" *ngIf="!sudah(w)">Kamu harus berada dalam radius {{ radius }} m dari tempat ini.</p>
           <a class="detail-action-link" [href]="rute(w)" target="_blank" rel="noopener"
              (click)="bukaRute(w, $event)">Rute</a>
-          <ion-button fill="outline" (click)="ubah(w)">Ubah</ion-button>
-          <ion-button fill="outline" color="danger" (click)="hapus(w)">Hapus</ion-button>
+          @if (canManage(w)) {
+            <ion-button fill="outline" (click)="ubah(w)">Ubah</ion-button>
+            <ion-button fill="outline" color="danger" (click)="hapus(w)">Hapus</ion-button>
+          }
         </div>
       </ion-content>
     </ng-template>

@@ -1,5 +1,7 @@
 export const environment = {
   production: false,
+  routingBaseUrl: 'https://router.project-osrm.org/route/v1/driving',
+  geocodingBaseUrl: 'https://photon.komoot.io/api/',
   firebaseConfig: {
     apiKey: "AIzaSyB4nErSC4k1rNJCalNPWxeFIf01QDIX2gI",
     authDomain: "responsi-pgpbl-b2b38.firebaseapp.com",

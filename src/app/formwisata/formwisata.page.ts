@@ -4,6 +4,7 @@ import { AlertController, NavController } from '@ionic/angular';
 import { Unsubscribe } from 'firebase/database';
 import * as L from 'leaflet';
 import { DataService, FotoTempat } from '../data.service';
+import { GeocodingService, LocationSearchResult } from '../geocoding.service';
 import { buatPin } from '../pin';
 import { compressCoverPhoto, compressPhoto } from '../photo-utils';
 import { KATEGORI, Wisata, getKategori, parseKoordinat } from '../wisata.model';
@@ -26,11 +27,18 @@ export class FormwisataPage implements OnDestroy {
   private navCtrl = inject(NavController);
   private alertCtrl = inject(AlertController);
   private data = inject(DataService);
+  private geocoding = inject(GeocodingService);
   private changeDetector = inject(ChangeDetectorRef);
 
   key = '';
   kategori = KATEGORI;
   form: Wisata = { name: '', coordinates: '', category: 'budaya', description: '', rating: 0 };
+  formReady = false;
+  locationQuery = '';
+  locationResults: LocationSearchResult[] = [];
+  locationLoading = false;
+  locationError = '';
+  selectedLocationLabel = '';
   photos: FotoDraft[] = [];
   currentCover: string | null = null;
   coverNeedsSave = false;
@@ -39,6 +47,9 @@ export class FormwisataPage implements OnDestroy {
 
   private map?: L.Map;
   private marker?: L.Marker;
+  private locationTimer?: ReturnType<typeof setTimeout>;
+  private locationController?: AbortController;
+  private locationRequest = 0;
   private stopPhotos?: Unsubscribe;
   private originalPhotoIds = new Set<string>();
   private originalCaptions = new Map<string, string>();
@@ -46,8 +57,11 @@ export class FormwisataPage implements OnDestroy {
   private nextDraftId = 0;
 
   get edit() { return !!this.key; }
+  get latitude(): string { return parseKoordinat(this.form.coordinates)?.[0].toFixed(6) ?? ''; }
+  get longitude(): string { return parseKoordinat(this.form.coordinates)?.[1].toFixed(6) ?? ''; }
 
   async ionViewDidEnter() {
+    this.batalkanPencarian();
     this.stopPhotos?.();
     this.stopPhotos = undefined;
     this.photos = [];
@@ -57,22 +71,34 @@ export class FormwisataPage implements OnDestroy {
     this.originalPhotoIds.clear();
     this.originalCaptions.clear();
     this.removedPhotoIds.clear();
+    this.formReady = false;
+    this.locationQuery = '';
+    this.locationResults = [];
+    this.locationLoading = false;
+    this.locationError = '';
+    this.selectedLocationLabel = '';
     this.key = this.route.snapshot.paramMap.get('key') || '';
     let awal: [number, number] = [-7.7956, 110.3695]; // pusat Kota Yogyakarta
 
     if (this.key) {
       try {
         const p = await this.data.getPoint(this.key);
-        if (p) {
-          this.form = { ...p, rating: p.rating ?? 0 };
-          this.currentCover = p.cover ?? null;
-          awal = parseKoordinat(p.coordinates) ?? awal;
+        if (!p || !this.data.canManagePoint(p)) {
+          await this.pesan('Destinasi bawaan atau destinasi akun lain tidak dapat diubah.');
+          await this.navCtrl.navigateBack(
+            this.route.snapshot.queryParamMap.get('returnTo') === 'jelajah' ? '/tabs/tab1' : '/tabs/maps'
+          );
+          return;
         }
+        this.form = { ...p, rating: p.rating ?? 0 };
+        this.currentCover = p.cover ?? null;
+        awal = parseKoordinat(p.coordinates) ?? awal;
       } catch {
         await this.pesan('Data tidak bisa dimuat.');
+        return;
       }
       this.stopPhotos = this.data.watchPhotos(
-        this.key,
+        this.form,
         (photos) => this.muatFoto(photos),
         () => { void this.pesan('Foto tempat tidak dapat dimuat.'); }
       );
@@ -80,12 +106,77 @@ export class FormwisataPage implements OnDestroy {
       this.form = { name: '', coordinates: '', category: 'budaya', description: '', rating: 0 };
       this.setKoordinat(L.latLng(awal[0], awal[1]));
     }
+    this.formReady = true;
     this.buatPeta(awal);
   }
 
   ngOnDestroy() {
+    this.batalkanPencarian();
     this.stopPhotos?.();
     this.map?.remove();
+  }
+
+  cariLokasi(event: CustomEvent<{ value?: string | null }>) {
+    const query = event.detail.value?.trim() ?? '';
+    this.batalkanPencarian();
+    const request = this.locationRequest;
+    this.locationQuery = query;
+    this.locationResults = [];
+    this.locationError = '';
+    this.locationLoading = false;
+    this.selectedLocationLabel = '';
+    this.changeDetector.markForCheck();
+    if (query.length < 3) return;
+
+    this.locationLoading = true;
+    this.locationTimer = setTimeout(() => {
+      this.locationTimer = undefined;
+      void this.muatHasilLokasi(query, request);
+    }, 550);
+    this.changeDetector.markForCheck();
+  }
+
+  private async muatHasilLokasi(query: string, request: number) {
+    const controller = new AbortController();
+    this.locationController = controller;
+    try {
+      const results = await this.geocoding.search(query, controller.signal);
+      if (request !== this.locationRequest) return;
+      this.locationResults = results;
+      if (results.length === 0) this.locationError = 'Lokasi tidak ditemukan. Coba nama atau alamat lain.';
+    } catch (error) {
+      if (controller.signal.aborted || request !== this.locationRequest) return;
+      this.locationError = error instanceof Error ? error.message : 'Pencarian lokasi gagal. Coba lagi.';
+    } finally {
+      if (request === this.locationRequest) {
+        this.locationLoading = false;
+        this.locationController = undefined;
+        this.changeDetector.markForCheck();
+      }
+    }
+  }
+
+  pilihLokasi(result: LocationSearchResult) {
+    this.batalkanPencarian();
+    this.locationQuery = result.name;
+    this.locationResults = [];
+    this.locationLoading = false;
+    this.locationError = '';
+    const [lat, lng] = result.coordinates;
+    const point = L.latLng(lat, lng);
+    this.marker?.setLatLng(point);
+    this.setKoordinat(point, true);
+    this.selectedLocationLabel = result.address ? `${result.name} · ${result.address}` : result.name;
+    this.map?.flyTo(point, 17, { duration: 0.7 });
+    this.changeDetector.markForCheck();
+  }
+
+  private batalkanPencarian() {
+    this.locationRequest++;
+    if (this.locationTimer) clearTimeout(this.locationTimer);
+    this.locationTimer = undefined;
+    this.locationController?.abort();
+    this.locationController = undefined;
   }
 
   private muatFoto(records: FotoTempat[]) {
@@ -217,8 +308,10 @@ export class FormwisataPage implements OnDestroy {
     setTimeout(() => this.map?.invalidateSize(), 200);
   }
 
-  private setKoordinat(ll: L.LatLng) {
+  private setKoordinat(ll: L.LatLng, dariPencarian = false) {
     this.form.coordinates = `${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}`;
+    if (!dariPencarian) this.selectedLocationLabel = '';
+    this.changeDetector.markForCheck();
   }
 
   ubahWarnaPin() {

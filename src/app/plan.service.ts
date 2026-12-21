@@ -2,13 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { Unsubscribe } from 'firebase/database';
 import { AuthService } from './auth.service';
 import { DataService, PlanData, PlanHari } from './data.service';
-import { jarakMeter } from './geo';
-import { Wisata, parseKoordinat } from './wisata.model';
+import { Wisata } from './wisata.model';
 
 export interface RingkasanHari {
   jumlahTempat: number;
-  totalJarak: number;
-  estimasiMenit: number;
   jumlahDikunjungi: number;
 }
 
@@ -98,20 +95,8 @@ export class PlanService {
   ): RingkasanHari {
     const byKey = new Map(tempat.map((place) => [place.key, place]));
     const places = hari.placeKeys.map((key) => byKey.get(key)).filter((place): place is Wisata => !!place);
-    let totalJarak = 0;
-    let sebelumnya: [number, number] | null = null;
-
-    for (const place of places) {
-      const coordinates = parseKoordinat(place.coordinates);
-      if (!coordinates) continue;
-      if (sebelumnya) totalJarak += jarakMeter(sebelumnya, coordinates);
-      sebelumnya = coordinates;
-    }
-
     return {
       jumlahTempat: places.length,
-      totalJarak,
-      estimasiMenit: Math.round(totalJarak / 4000 * 60),
       jumlahDikunjungi: places.filter((place) => !!place.key && !!stamps[place.key]).length,
     };
   }

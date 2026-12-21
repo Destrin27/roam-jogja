@@ -1,4 +1,4 @@
- <div align="center">
+<div align="center">
   <img src="src/assets/logo-lencana.svg" alt="Logo Roam Jogja" width="160">
   <h1>ROAM JOGJA</h1>
   <p><strong>Explore Yogyakarta.</strong></p>
@@ -15,88 +15,125 @@
 ## Daftar Isi
 
 - [1. Nama Produk](#1-nama-produk)
-- [2. Deskripsi Produk](#2-deskripsi-produk)
+- [2. Deskripsi Produk dan Fitur](#2-deskripsi-produk-dan-fitur)
 - [3. Komponen Pembangun Produk](#3-komponen-pembangun-produk)
-- [4. Sumber Data](#4-sumber-data)
-- [5. Tangkapan Layar Komponen Penting Produk](#5-tangkapan-layar-komponen-penting-produk)
-- [6. Identitas Pengembang](#6-identitas-pengembang)
-- [7. Repository](#7-repository)
-- [8. Website Aplikasi](#8-website-aplikasi)
+- [4. Struktur Data dan Keamanan](#4-struktur-data-dan-keamanan)
+- [5. Sumber Data dan Layanan Eksternal](#5-sumber-data-dan-layanan-eksternal)
+- [6. Tangkapan Layar](#6-tangkapan-layar)
+- [7. Identitas Pengembang](#7-identitas-pengembang)
+- [8. Repository](#8-repository)
+- [9. Website Aplikasi](#9-website-aplikasi)
 
 ## 1. Nama Produk
 
 **Roam Jogja – Explore Yogyakarta**
 
-## 2. Deskripsi Produk
+## 2. Deskripsi Produk dan Fitur
 
-Roam Jogja – Explore Yogyakarta merupakan aplikasi eksplorasi destinasi wisata berbasis peta digital yang dikembangkan untuk membantu pengguna menemukan, mengenal, dan merencanakan kunjungan ke berbagai destinasi wisata di Kota Yogyakarta. Aplikasi ini mengintegrasikan informasi destinasi dengan peta interaktif sehingga pengguna dapat menjelajahi lokasi wisata dan menyusun perjalanan dalam satu platform.
+Roam Jogja adalah aplikasi eksplorasi wisata Yogyakarta berbasis Ionic, Angular, dan Firebase. Pengguna dapat menemukan destinasi melalui daftar dan peta interaktif, mengelola destinasi pribadi, mencari koordinat dari nama tempat atau alamat, serta menyusun perjalanan beberapa hari dengan rute yang mengikuti jaringan jalan.
 
-Roam Jogja menyediakan fitur utama berupa pencarian dan filter destinasi, pemetaan lokasi wisata, detail informasi tempat, pengelolaan destinasi, dokumentasi foto, pencatatan kunjungan berbasis lokasi, serta perencanaan perjalanan. Aplikasi juga dilengkapi profil dan level penjelajah untuk mendokumentasikan aktivitas eksplorasi pengguna.
+### A. Eksplorasi Destinasi Wisata
 
-Aplikasi ini ditujukan bagi wisatawan lokal maupun luar daerah yang ingin mengeksplorasi Kota Yogyakarta, serta pengguna yang ingin mengatur perjalanan dan mendokumentasikan pengalaman wisatanya secara mandiri. Dalam implementasinya, Roam Jogja dibangun menggunakan Ionic, Angular, Leaflet, dan Firebase untuk mendukung antarmuka aplikasi, pemetaan digital, autentikasi, serta penyimpanan dan sinkronisasi data.
+- Menjelajahi daftar dan peta destinasi dengan marker yang dikelompokkan ketika berdekatan.
+- Mencari destinasi berdasarkan nama atau deskripsi dan memfilter berdasarkan kategori.
+- Membuka detail destinasi, koordinat, status kunjungan, foto sampul, dan dokumentasi.
 
-### Fitur utama
+### B. Pengelolaan Destinasi Berdasarkan Akun
 
-| Fitur | Fungsi yang tersedia |
-|---|---|
-| Registrasi dan login | Membuat akun dan masuk menggunakan email serta kata sandi melalui Firebase Authentication. |
-| Jelajah destinasi | Menampilkan daftar destinasi, kategori, deskripsi, koordinat, status kunjungan, serta foto sampul bila tersedia. |
-| Pencarian dan filter kategori | Mencari nama atau deskripsi destinasi dan menyaring daftar menurut kategori budaya, terbuka, belanja, kuliner, atau edukasi. |
-| Peta wisata interaktif | Menampilkan penanda destinasi dengan pengelompokan marker, filter kategori, pilihan lapisan peta, kontrol lokasi pengguna, dan garis urutan rencana perjalanan. |
-| Detail informasi destinasi | Menampilkan informasi tempat, koordinat, foto, status kunjungan, dan tautan rute ke Google Maps. |
-| Foto sampul dan galeri | Memilih foto sampul dan hingga enam foto dokumentasi untuk setiap tempat; foto dapat diberi keterangan dan dikelola dari formulir tempat. |
-| Tambah, ubah, dan hapus destinasi | Menyimpan tempat baru, mengubah informasi atau lokasinya, serta menghapus tempat melalui antarmuka aplikasi. Operasi ini tersedia bagi pengguna yang telah masuk. |
-| Pencatatan kunjungan berbasis lokasi | Menggunakan Geolocation API untuk memeriksa jarak pengguna ke destinasi. Dalam mode normal, pencatatan memerlukan jarak paling jauh 150 meter; mode demo dapat melewati pemeriksaan jarak. |
-| Level penjelajah | Menghitung label level dari jumlah stempel kunjungan, dengan tingkatan Calon Pelancong, Pelancong, Penjelajah, dan Juru Kunci Jogja. |
-| Perencanaan perjalanan | Menyusun beberapa hari, menambah atau menghapus destinasi, mengubah urutan, melihat rencana pada peta, menyalin rencana contoh, serta membuat susunan otomatis berdasarkan kategori dan kedekatan koordinat. Estimasi jarak menggunakan jarak garis lurus, bukan jaringan jalan. |
-| Profil penjelajah per akun | Setiap akun dapat mengisi dan mengubah nama, asal daerah, status, instansi (opsional), serta bio (maksimal 120 karakter). Profil disimpan secara terpisah berdasarkan UID akun. |
+- Destinasi bawaan tersedia bagi semua pengguna yang telah login dan tidak dapat diubah atau dihapus melalui CRUD pengguna.
+- Destinasi pribadi disimpan berdasarkan UID Firebase Authentication. Pengguna hanya dapat membaca dan mengelola destinasi miliknya sendiri.
+- Foto dokumentasi mengikuti kepemilikan destinasi; foto sampul disimpan pada rekaman destinasi.
+- Pembatasan akses ditegakkan oleh Firebase Realtime Database Security Rules, bukan hanya oleh antarmuka aplikasi.
+
+### C. Pencarian Lokasi Destinasi
+
+- Form tambah dan edit menyediakan pencarian nama tempat atau alamat melalui Photon.
+- Pengguna dapat memilih hasil untuk memindahkan peta dan marker serta mengisi koordinat latitude dan longitude.
+- Posisi tetap dapat disesuaikan dengan mengetuk peta atau menggeser marker sebelum disimpan.
+
+### D. Rencana Perjalanan dengan Rute Mengikuti Jalan
+
+- Menyusun destinasi sesuai urutan pilihan pengguna dan mengelompokkannya berdasarkan hari.
+- Menampilkan rute setiap hari secara terpisah pada peta, beserta marker bernomor, jarak, dan estimasi waktu dari layanan routing jika tersedia.
+- Rute dihitung per ruas menggunakan OSRM profil `driving`; ruas yang gagal ditampilkan sebagai gagal, bukan diganti garis lurus.
+- Perubahan destinasi, urutan, atau hari memperbarui rute yang dihitung. Perjalanan kosong atau dengan satu destinasi tidak membuat rute jalan.
+- Menyediakan pembuatan rencana otomatis berdasarkan kategori dan kedekatan koordinat; penyusunan otomatis ini tidak mengubah urutan rencana yang disusun pengguna.
+
+### E. Navigasi dan Tampilan Maps
+
+- Maps biasa menampilkan destinasi yang dapat diakses pengguna, mengikuti filter kategori yang aktif.
+- Mode Rencana Perjalanan menampilkan marker bernomor dan rute untuk hari yang dipilih.
+- Saat keluar dari mode rute, layer dan state rute dibersihkan serta posisi dan zoom Maps biasa dipulihkan tanpa perlu memuat ulang aplikasi.
+
+### F. Fitur Lain
+
+- **Foto destinasi:** memilih foto sampul dan hingga enam foto dokumentasi, termasuk keterangan foto.
+- **Geolocation Stamp:** mencatat kunjungan saat pengguna berada dalam radius 150 meter dari destinasi. Mode demo dapat melewati pemeriksaan jarak.
+- **Explorer Level:** menentukan tingkat Calon Pelancong, Pelancong, Penjelajah, atau Juru Kunci Jogja berdasarkan jumlah stempel.
+- **Profil pengguna:** menyimpan nama, asal daerah, status, instansi (opsional), dan bio pada akun masing-masing.
+- **Rencana contoh:** melihat dan menyalin destinasi contoh ke rencana perjalanan sendiri.
+- **Navigasi eksternal:** membuka petunjuk arah destinasi melalui Google Maps.
 
 ## 3. Komponen Pembangun Produk
 
-### Teknologi aplikasi
-
-| Komponen | Teknologi | Fungsi dalam aplikasi |
+| Komponen | Teknologi dan versi di project | Fungsi |
 |---|---|---|
-| Kerangka aplikasi | Ionic Framework (`@ionic/angular` 9) | Menyediakan komponen antarmuka bergaya aplikasi mobile, navigasi tab, modal, formulir, dan kontrol Ionic. |
-| Kerangka frontend | Angular 22 dan TypeScript 6 | Mengelola halaman, routing, komponen, layanan, model data, serta logika interaksi aplikasi. |
-| Struktur dan tampilan | HTML (template Angular) dan SCSS | HTML membentuk struktur halaman; SCSS mengatur tema, tata letak, dan gaya antarmuka. |
-| Peta web | Leaflet 1.9 | Menampilkan peta, marker destinasi, lokasi pengguna, kontrol peta, dan garis urutan perjalanan. |
-| Pengelompokan marker | Leaflet MarkerCluster 1.5 | Mengelompokkan marker destinasi yang berdekatan pada peta. |
-| Autentikasi | Firebase Authentication 13 | Mendaftarkan pengguna dan mengautentikasi sesi menggunakan email dan kata sandi. |
-| Penyimpanan data sinkron | Firebase Realtime Database 13 | Menyimpan dan menyinkronkan data destinasi, foto, stempel kunjungan, rencana, dan profil. |
-| Lokasi perangkat | Geolocation API pada browser | Meminta posisi perangkat untuk menampilkan lokasi dan memeriksa jarak saat pengguna mencatat kunjungan atau membuat rencana otomatis. |
-| Perhitungan jarak | Rumus Haversine | Menghitung jarak geodesik antara dua koordinat; digunakan untuk validasi radius kunjungan dan estimasi perjalanan. |
-| Ikon | Ionicons 8 | Menyediakan ikon navigasi, kategori, peta, dan aksi antarmuka. |
-| Font | Google Fonts: Outfit, Abril Fatface, IBM Plex Mono | Membentuk hierarki tipografi antarmuka: teks UI, aksen judul, dan tampilan angka/koordinat. |
-| Peta dasar | OpenStreetMap dan Esri | Menyediakan lapisan peta jalan OpenStreetMap, peta jalan Esri, serta citra satelit Esri melalui layanan tile. |
+| Antarmuka dan navigasi | [Ionic Framework](https://ionicframework.com/docs), `@ionic/angular` 9 | Komponen UI mobile, tab, modal, formulir, dan kontrol Ionic. |
+| Aplikasi web | [Angular](https://angular.dev/) 22 dan [TypeScript](https://www.typescriptlang.org/docs/) 6 | Halaman, routing, komponen, layanan, model, dan logika aplikasi. |
+| Tampilan | HTML template Angular dan SCSS | Struktur halaman serta tema dan tata letak. |
+| Peta interaktif | [Leaflet](https://leafletjs.com/reference-1.9.4.html) 1.9 | Peta, marker, kontrol peta, posisi pengguna, dan geometri rute. |
+| Pengelompokan marker | [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) 1.5 | Mengelompokkan marker destinasi yang berdekatan. |
+| Autentikasi | [Firebase Authentication](https://firebase.google.com/docs/auth/web/start) 13 | Registrasi dan login email/kata sandi serta identitas UID. |
+| Database | [Firebase Realtime Database](https://firebase.google.com/docs/database/web/read-and-write) 13 | Menyimpan dan menyinkronkan destinasi, foto, stempel, rencana, dan profil. |
+| Keamanan database | [Realtime Database Security Rules](https://firebase.google.com/docs/database/security) | Membatasi akses data berdasarkan status login dan UID. |
+| Geocoding | [Photon](https://github.com/komoot/photon) | Mencari koordinat berdasarkan nama tempat atau alamat. |
+| Routing jalan | [OSRM Route API](https://project-osrm.org/docs/v5.24.0/api/#route-service), profil `driving` | Menghitung geometri, jarak, dan durasi setiap ruas perjalanan berdasarkan jaringan jalan. |
+| Lokasi perangkat | [Geolocation API](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation_API) | Meminta izin posisi pengguna untuk lokasi peta, stempel kunjungan, dan penyusunan otomatis. |
+| Peta dasar | OpenStreetMap dan Esri | Menyediakan peta jalan dan citra satelit sebagai layer Leaflet. |
+| Ikon | [Ionicons](https://ionic.io/ionicons) 8 | Ikon navigasi, kategori, peta, dan aksi. |
+| Font | [Google Fonts](https://fonts.google.com/) | Memuat Outfit, Abril Fatface, dan IBM Plex Mono. |
 
-### Arsitektur penyimpanan Firebase
+## 4. Struktur Data dan Keamanan
 
-Aplikasi menginisialisasi Firebase Authentication dan Realtime Database. Berdasarkan pemanggilan data di source dan aturan pada `database.rules.json`, struktur data yang digunakan adalah:
+Data aplikasi disimpan pada Firebase Realtime Database. Struktur yang digunakan:
 
-| Path Realtime Database | Isi dan relasi |
+| Path | Isi dan akses |
 |---|---|
-| `points/{placeKey}` | Destinasi wisata: nama, koordinat, kategori, deskripsi, rating opsional, serta foto sampul (`cover`) bila tersedia. |
-| `photos/{placeKey}/{photoId}` | Dokumentasi destinasi: data gambar berbentuk string data URL, keterangan, UID pengunggah, dan waktu pembuatan. |
-| `stamps/{uid}/{placeKey}` | Waktu kunjungan (milidetik) untuk destinasi yang telah dicatat oleh akun tersebut. |
-| `plans/{uid}` | Rencana perjalanan milik akun, berupa daftar hari dan daftar `placeKeys` pada setiap hari. |
-| `profiles/{uid}` | Profil personal akun: nama, asal, status, instansi, bio, serta waktu pembaruan. |
+| `points/default/{placeKey}` | Destinasi bawaan. Dapat dibaca pengguna login dan tidak dapat ditulis melalui klien. |
+| `points/users/{uid}/{placeKey}` | Destinasi pribadi milik UID tersebut; baca dan tulis dibatasi ke pemilik akun. |
+| `photos/default/{placeKey}/{photoId}` | Dokumentasi destinasi bawaan; baca untuk pengguna login, tanpa penulisan dari klien. |
+| `photos/users/{uid}/{placeKey}/{photoId}` | Dokumentasi destinasi pribadi; baca dan tulis hanya untuk pemilik UID. |
+| `points/.../{placeKey}/cover` | Foto sampul dalam rekaman destinasi yang bersangkutan; bukan path foto terpisah. |
+| `stamps/{uid}/{placeKey}` | Waktu kunjungan destinasi milik pengguna. |
+| `plans/{uid}` | Rencana perjalanan pengguna, berupa daftar hari dan `placeKeys` yang berurutan. |
+| `profiles/{uid}` | Profil pengguna dan waktu pembaruan. |
 
-`points` dan `photos` dapat dibaca/ditulis oleh pengguna yang telah terautentikasi sesuai aturan proyek. `stamps`, `plans`, dan `profiles` dibatasi berdasarkan UID pengguna. Foto sampul dan dokumentasi diproses di browser lalu disimpan sebagai string data URL di Realtime Database; source yang diperiksa tidak mengunggah foto ke Firebase Storage.
+Aturan akses berada di [`database.rules.json`](database.rules.json). UID Firebase Authentication menjadi identitas pemilik data. Path lama `points/{placeKey}` dan `photos/{placeKey}` diblokir oleh rules.
 
-## 4. Sumber Data
+Foto sampul dan dokumentasi diproses di browser lalu disimpan sebagai string data URL di Realtime Database; aplikasi tidak menggunakan Firebase Storage. Rekaman dokumentasi foto menyimpan data, keterangan, UID pengunggah, dan waktu pembuatan.
 
-| Jenis Data | Sumber Data | Keterangan |
-|---|---|---|
-| Informasi nama dan deskripsi destinasi wisata | Data awal yang tertanam di `src/app/seed-data.ts`, serta data yang dapat ditambahkan atau diubah pengguna. | Source menyediakan daftar awal destinasi, tetapi tidak menyebutkan rujukan asal nama/deskripsi. |
-| Koordinat geografis destinasi | Koordinat pada data awal di `src/app/seed-data.ts` dan titik yang dipilih pengguna pada peta saat mengelola destinasi. | Source menyatakan koordinat data awal bersifat perkiraan. Asal, metode pengukuran, dan hasil verifikasinya belum didokumentasikan. |
-| Foto sampul dan dokumentasi wisata | Foto yang dipilih pengguna dari perangkat; foto sampul kategori juga tersedia sebagai aset lokal di `src/assets/img/`. | Asal dan lisensi aset gambar lokal tidak ditemukan dalam dokumentasi/source yang diperiksa. |
-| Peta dasar | Tile OpenStreetMap (`tile.openstreetmap.org`) dan layanan Esri World Street Map serta World Imagery. | Atribusi yang relevan: **© OpenStreetMap contributors** dan **Tiles © Esri**. Ikuti ketentuan atribusi dan penggunaan dari masing-masing penyedia. |
-| Ikon dan font | Ikon Ionicons; font Outfit, Abril Fatface, dan IBM Plex Mono dimuat dari Google Fonts. | Ikon mengikuti dependensi Ionicons di project; font eksternal dimuat melalui stylesheet Google Fonts. Periksa lisensi masing-masing aset sebelum distribusi. |
+### Data bawaan dan migrasi
 
-## 5. Tangkapan Layar Komponen Penting Produk
+Daftar awal destinasi berada di [`src/app/seed-data.ts`](src/app/seed-data.ts), dengan koordinat perkiraan. Jika `points/default` belum berisi data, aplikasi menampilkan daftar tersebut sebagai fallback tanpa menyalinnya ke database. Setelah administrator memprovisikan destinasi di `points/default`, data database menjadi sumber destinasi bawaan.
 
-Folder `docs/` telah berisi tangkapan layar aplikasi yang dirujuk di bawah.
+Data lama di `points/{placeKey}` tidak memiliki informasi pemilik, sehingga tidak dipindahkan atau dihapus otomatis. Sebelum menerapkan rules baru, administrator perlu mencadangkan database, mengklasifikasikan data, lalu memindahkan data yang sudah diverifikasi ke path default atau UID pemilik. Referensi lama pada `plans/{uid}` dan `stamps/{uid}` perlu disesuaikan ke key logis baru (`default:{placeKey}` atau `user:{uid}:{placeKey}`) agar tetap merujuk destinasi yang benar. Data legacy sebaiknya dipertahankan sampai hasil migrasi terverifikasi.
+
+## 5. Sumber Data dan Layanan Eksternal
+
+| Sumber | Penggunaan dan atribusi |
+|---|---|
+| Data destinasi | Nama, deskripsi, kategori, dan koordinat awal berasal dari `src/app/seed-data.ts`; koordinat seed ditandai sebagai perkiraan. Destinasi default selanjutnya dikelola administrator, sedangkan destinasi pribadi dimasukkan pengguna. Asal rujukan tekstual dan lisensi foto aset lokal belum dicatat dalam source. |
+| OpenStreetMap | Tile peta jalan memakai template Leaflet `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`; datanya juga digunakan Photon dan OSRM. Atribusi yang diwajibkan adalah **© OpenStreetMap contributors**. Ikuti [ketentuan lisensi/atribusi](https://www.openstreetmap.org/copyright) dan [kebijakan tile](https://operations.osmfoundation.org/policies/tiles/). Layanan tile publik bersifat best-effort dan tidak untuk penggunaan berat atau pengunduhan massal. |
+| Esri | Layer peta jalan dan citra satelit menggunakan [World Street Map](https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer) dan [World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer). Atribusi layer ditampilkan pada peta sebagai Esri; ikuti [ketentuan Esri](https://www.esri.com/en-us/legal/terms/master-agreement). |
+| Photon | [Photon API](https://photon.komoot.io/) melakukan pencarian lokasi dengan data OpenStreetMap. Form memberi atribusi Photon dan OpenStreetMap. Endpoint publik dapat membatasi penggunaan berlebihan dan tidak menjamin ketersediaan; aplikasi menerapkan debounce, cache, dan batas jumlah hasil. Untuk trafik besar, gunakan instance sendiri atau provider yang sesuai. |
+| OSRM | [OSRM Route API](https://project-osrm.org/docs/v5.24.0/api/#route-service) menghitung rute profil kendaraan `driving` berdasarkan jaringan jalan OpenStreetMap. Setiap ruas destinasi diminta secara terpisah; jarak dan durasi dijumlahkan dari ruas yang berhasil. Endpoint publik tidak memerlukan API key dan digunakan dengan praktik wajar; pertimbangkan instance atau layanan dengan SLA untuk penggunaan berskala besar. Peta memberi atribusi OSRM dan OpenStreetMap. |
+| Geolokasi | Browser meminta izin pengguna melalui Geolocation API. Aplikasi menggunakan koordinat untuk fitur lokasi dan stempel; pengguna dapat menolak izin lokasi. |
+| Google Maps | Tautan petunjuk arah membuka Google Maps di luar aplikasi menggunakan koordinat tujuan. |
+| Google Fonts | Font Outfit, Abril Fatface, dan IBM Plex Mono dimuat dari Google Fonts. |
+
+## 6. Tangkapan Layar
+
+Screenshot lama berikut tetap dipertahankan.
 
 ### Alur masuk dan jelajah
 
@@ -110,13 +147,21 @@ Folder `docs/` telah berisi tangkapan layar aplikasi yang dirujuk di bawah.
 |---|---|---|
 | ![Peta wisata interaktif dengan marker destinasi](docs/peta.png) | ![Detail informasi destinasi dan galeri dokumentasi](docs/detail.png) | ![Form untuk menambah atau mengubah destinasi](docs/form.png) |
 
-### Perencanaan dan profil
+### Rencana perjalanan dan profil
 
 | Rencana perjalanan | Profil penjelajah |
 |---|---|
 | ![Halaman perencanaan perjalanan wisata](docs/rencana.png) | ![Halaman profil penjelajah](docs/profil.png) |
 
-## 6. Identitas Pengembang
+### Rute perjalanan mengikuti jaringan jalan
+
+![Rute perjalanan mengikuti jaringan jalan](docs/rute-perjalanan.png)
+
+### Pencarian lokasi destinasi
+
+![Pencarian lokasi destinasi](docs/pencarian-lokasi.png)
+
+## 7. Identitas Pengembang
 
 | Informasi | Keterangan |
 |---|---|
@@ -127,13 +172,13 @@ Folder `docs/` telah berisi tangkapan layar aplikasi yang dirujuk di bawah.
 | Mata Kuliah | Pemrograman Geospasial Perangkat Bergerak (PGPBL) |
 | Kegiatan | Produk Akhir Responsi Praktikum PGPBL 2026 |
 
-## 7. Repository
+## 8. Repository
 
-**Tautan GitHub:** https://github.com/Destrin27/roam-jogja
+[https://github.com/Destrin27/roam-jogja](https://github.com/Destrin27/roam-jogja)
 
-## 8. Website Aplikasi
+## 9. Website Aplikasi
 
-**Roam Jogja – Explore Yogyakarta:** https://roam-jogja.web.app
+[Roam Jogja – Explore Yogyakarta](https://roam-jogja.web.app)
 
 Aplikasi dapat diakses secara online melalui browser menggunakan tautan tersebut.
 

@@ -2,6 +2,8 @@ export type KategoriId = 'budaya' | 'terbuka' | 'belanja' | 'kuliner' | 'edukasi
 
 export interface Wisata {
   key?: string;
+  source?: 'default' | 'user';
+  ownerUid?: string;
   name: string;
   coordinates: string; // format "lat,lng", sama seperti di modul praktikum
   category: KategoriId;

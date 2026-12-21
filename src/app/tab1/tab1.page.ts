@@ -4,7 +4,6 @@ import { AlertController, ToastController } from '@ionic/angular';
 import { DataService, FotoTempat } from '../data.service';
 import { StempelService } from '../stempel.service';
 import { RADIUS_STEMPEL } from '../geo';
-import { SEED_WISATA } from '../seed-data';
 import { KATEGORI, Wisata, getKategori, pangkat, parseKoordinat } from '../wisata.model';
 
 @Component({
@@ -33,7 +32,6 @@ export class Tab1Page implements OnInit, OnDestroy {
   loading = true;
   sedangCap = false;
   radius = RADIUS_STEMPEL;
-  jumlahSeed = SEED_WISATA.length;
   private berhenti?: () => void;
   private berhentiStempel?: () => void;
   private berhentiFoto?: () => void;
@@ -73,7 +71,7 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.detailOpen = true;
     if (w.key) {
       this.berhentiFoto = this.data.watchPhotos(
-        w.key,
+        w,
         (photos) => {
           this.fotoTempat = photos;
           this.changeDetector.markForCheck();
@@ -133,6 +131,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   warna(k: string) { return getKategori(k).warna; }
   ikon(k: string) { return getKategori(k).ikon; }
   label(k: string) { return getKategori(k).label; }
+  canManage(w: Wisata): boolean { return this.data.canManagePoint(w); }
 
   rute(w: Wisata): string {
     const ll = parseKoordinat(w.coordinates);
@@ -181,11 +180,13 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   async ubah(w: Wisata) {
+    if (!this.data.canManagePoint(w)) return;
     await this.tutupDetailDanTunggu();
     await this.router.navigate(['/formwisata', w.key], { queryParams: { returnTo: 'jelajah' } });
   }
 
   async tambahFoto(w: Wisata) {
+    if (!this.data.canManagePoint(w)) return;
     await this.tutupDetailDanTunggu();
     await this.router.navigate(['/formwisata', w.key], { queryParams: { returnTo: 'jelajah' } });
   }
@@ -199,6 +200,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   async hapus(w: Wisata) {
+    if (!this.data.canManagePoint(w)) return;
     const alert = await this.alertCtrl.create({
       header: 'Hapus tempat?',
       message: `${w.name} akan dihapus dari database.`,
@@ -217,15 +219,6 @@ export class Tab1Page implements OnInit, OnDestroy {
       await this.pesan(`${w.name} dihapus.`);
     } catch {
       await this.pesan('Gagal menghapus. Coba lagi.');
-    }
-  }
-
-  async impor() {
-    try {
-      const n = await this.data.importDataAwal();
-      this.pesan(n > 0 ? `${n} tempat ditambahkan.` : 'Semua data awal sudah ada.');
-    } catch {
-      this.pesan('Gagal mengimpor. Pastikan aturan database mengizinkan tulis untuk pengguna yang login.');
     }
   }
 
