@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
-import { ref, push, onValue, remove, get, update, set, Unsubscribe } from 'firebase/database';
+import { BehaviorSubject } from 'rxjs';
+import { getIdTokenResult, onAuthStateChanged } from 'firebase/auth';
+import { ref, push, onValue, remove, get, update, set, runTransaction, Unsubscribe } from 'firebase/database';
 import { auth, database } from './firebase.service';
 import { Wisata } from './wisata.model';
 import { SEED_WISATA } from './seed-data';
@@ -42,6 +44,31 @@ interface LokasiTempat {
 
 @Injectable({ providedIn: 'root' })
 export class DataService {
+  private adminUid: string | null = null;
+  private adminRole = new BehaviorSubject(false);
+  readonly adminRole$ = this.adminRole.asObservable();
+
+  constructor() {
+    onAuthStateChanged(auth, (user) => {
+      this.adminUid = null;
+      this.adminRole.next(false);
+      if (!user) return;
+
+      const uid = user.uid;
+      void getIdTokenResult(user, true).then(
+        (token) => {
+          if (auth.currentUser?.uid !== uid) return;
+          this.adminUid = token.claims['admin'] === true ? uid : null;
+          this.adminRole.next(this.adminUid !== null);
+        },
+        (error: unknown) => {
+          if (auth.currentUser?.uid !== uid) return;
+          console.error('Klaim admin Firebase tidak dapat diverifikasi.', error);
+        }
+      );
+    });
+  }
+
   private bersihkan(p: Wisata) {
     return {
       name: p.name,
@@ -110,9 +137,49 @@ export class DataService {
     });
   }
 
+  private async verifikasiAdmin(): Promise<string> {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Pengguna belum login.');
+    const token = await getIdTokenResult(user, true);
+    if (token.claims['admin'] !== true) throw new Error('Akses admin tidak diizinkan.');
+    this.adminUid = user.uid;
+    this.adminRole.next(true);
+    return user.uid;
+  }
+
+  private async pastikanSeedDefaultTersimpan(): Promise<void> {
+    const nilaiSeed = Object.fromEntries(
+      this.seedDefault().map((place) => {
+        const location = this.lokasi(place.key!);
+        if (!location) throw new Error('Kunci destinasi bawaan tidak valid.');
+        return [location.placeKey, this.bersihkan(place)];
+      })
+    );
+    await runTransaction(ref(database, 'points/default'), (current) => current ?? nilaiSeed, {
+      applyLocally: false,
+    });
+    await set(ref(database, 'points/defaultMeta/initialized'), true);
+  }
+
   canManagePoint(place: Wisata): boolean {
     const uid = auth.currentUser?.uid;
-    return place.source === 'user' && !!uid && place.ownerUid === uid;
+    const location = place.key ? this.lokasi(place.key) : null;
+    if (!uid || !location) return false;
+    return location.source === 'user' ? location.uid === uid : this.adminUid === uid;
+  }
+
+  async canManagePointAsync(place: Wisata): Promise<boolean> {
+    const user = auth.currentUser;
+    const location = place.key ? this.lokasi(place.key) : null;
+    if (!user || !location) return false;
+    const uid = user.uid;
+    if (location.source === 'user') return location.uid === uid;
+    const isAdmin = (await getIdTokenResult(user, true)).claims['admin'] === true;
+    if (auth.currentUser?.uid === uid) {
+      this.adminUid = isAdmin ? uid : null;
+      this.adminRole.next(isAdmin);
+    }
+    return isAdmin;
   }
 
   private ownedLocation(key: string): LokasiTempat {
@@ -124,6 +191,14 @@ export class DataService {
     return location;
   }
 
+  private async managedLocation(key: string): Promise<LokasiTempat> {
+    const location = this.lokasi(key);
+    if (!location) throw new Error('Kunci destinasi tidak valid.');
+    if (location.source === 'user') return this.ownedLocation(key);
+    await this.verifikasiAdmin();
+    return location;
+  }
+
   // CREATE
   async savePoint(point: Wisata): Promise<{ key: string }> {
     const uid = auth.currentUser?.uid;
@@ -132,6 +207,15 @@ export class DataService {
     if (!pointRef.key) throw new Error('ID tempat tidak dapat dibuat.');
     await set(pointRef, this.bersihkan(point));
     return { key: this.identitas('user', pointRef.key, uid) };
+  }
+
+  async saveDefaultPoint(point: Wisata): Promise<{ key: string }> {
+    await this.verifikasiAdmin();
+    await this.pastikanSeedDefaultTersimpan();
+    const pointRef = push(ref(database, 'points/default'));
+    if (!pointRef.key) throw new Error('ID tempat tidak dapat dibuat.');
+    await set(pointRef, this.bersihkan(point));
+    return { key: this.identitas('default', pointRef.key) };
   }
 
   // READ (satu data)
@@ -152,6 +236,8 @@ export class DataService {
 
     const defaults = await get(ref(database, 'points/default'));
     if (defaults.exists()) return null;
+    const initialized = await get(ref(database, 'points/defaultMeta/initialized'));
+    if (initialized.val() === true) return null;
     return this.seedDefault().find((place) => place.key === key) ?? null;
   }
 
@@ -165,9 +251,11 @@ export class DataService {
 
     let defaults: Wisata[] | null = null;
     let personal: Wisata[] | null = null;
+    let defaultsInitialized: boolean | null = null;
     const emit = () => {
-      if (!defaults || !personal) return;
-      const combined = (defaults.length ? defaults : this.seedDefault()).concat(personal);
+      if (!defaults || !personal || defaultsInitialized === null) return;
+      const defaultPlaces = defaults.length || defaultsInitialized ? defaults : this.seedDefault();
+      const combined = defaultPlaces.concat(personal);
       onData(combined.sort((a, b) => a.name.localeCompare(b.name)));
     };
     const stopDefaults = onValue(
@@ -175,6 +263,14 @@ export class DataService {
       (snap) => {
         const values = (snap.val() || {}) as Record<string, Wisata>;
         defaults = this.dariSnapshot(values, 'default');
+        emit();
+      },
+      (error) => onError?.(error)
+    );
+    const stopDefaultMetadata = onValue(
+      ref(database, 'points/defaultMeta/initialized'),
+      (snap) => {
+        defaultsInitialized = snap.val() === true;
         emit();
       },
       (error) => onError?.(error)
@@ -190,19 +286,22 @@ export class DataService {
     );
     return () => {
       stopDefaults();
+      stopDefaultMetadata();
       stopPersonal();
     };
   }
 
   // UPDATE
-  updatePoint(key: string, point: Wisata) {
-    const location = this.ownedLocation(key);
+  async updatePoint(key: string, point: Wisata) {
+    const location = await this.managedLocation(key);
+    if (location.source === 'default') await this.pastikanSeedDefaultTersimpan();
     return update(ref(database, this.pathPoint(location)), this.bersihkan(point));
   }
 
   // DELETE
-  deletePoint(key: string) {
-    const location = this.ownedLocation(key);
+  async deletePoint(key: string) {
+    const location = await this.managedLocation(key);
+    if (location.source === 'default') await this.pastikanSeedDefaultTersimpan();
     return update(ref(database), {
       [this.pathPoint(location)]: null,
       [this.pathFoto(location)]: null,
@@ -232,7 +331,7 @@ export class DataService {
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Pengguna belum login.');
     if (data.length >= 400000) throw new Error('Ukuran data foto melewati batas.');
-    const location = this.ownedLocation(placeKey);
+    const location = await this.managedLocation(placeKey);
     const photoRef = push(ref(database, this.pathFoto(location)));
     if (!photoRef.key) throw new Error('ID foto tidak dapat dibuat.');
     const photo: FotoData = { data, caption: caption.trim(), uid, createdAt: Date.now() };
@@ -240,18 +339,18 @@ export class DataService {
     return { ...photo, photoId: photoRef.key };
   }
 
-  updatePhotoCaption(placeKey: string, photoId: string, caption: string) {
-    const location = this.ownedLocation(placeKey);
+  async updatePhotoCaption(placeKey: string, photoId: string, caption: string) {
+    const location = await this.managedLocation(placeKey);
     return update(ref(database, `${this.pathFoto(location)}/${photoId}`), { caption: caption.trim() });
   }
 
-  deletePhoto(placeKey: string, photoId: string) {
-    const location = this.ownedLocation(placeKey);
+  async deletePhoto(placeKey: string, photoId: string) {
+    const location = await this.managedLocation(placeKey);
     return remove(ref(database, `${this.pathFoto(location)}/${photoId}`));
   }
 
-  setCover(placeKey: string, cover: string | null) {
-    const location = this.ownedLocation(placeKey);
+  async setCover(placeKey: string, cover: string | null) {
+    const location = await this.managedLocation(placeKey);
     const coverRef = ref(database, `${this.pathPoint(location)}/cover`);
     return cover ? set(coverRef, cover) : remove(coverRef);
   }

@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
+import { Subscription } from 'rxjs';
 import { DataService, FotoTempat } from '../data.service';
 import { StempelService } from '../stempel.service';
 import { RADIUS_STEMPEL } from '../geo';
@@ -35,10 +36,12 @@ export class Tab1Page implements OnInit, OnDestroy {
   private berhenti?: () => void;
   private berhentiStempel?: () => void;
   private berhentiFoto?: () => void;
+  private berhentiAdminRole?: Subscription;
   private detailDismissPromise?: Promise<void>;
   private resolveDetailDismiss?: () => void;
 
   ngOnInit() {
+    this.berhentiAdminRole = this.data.adminRole$.subscribe(() => this.changeDetector.markForCheck());
     this.berhenti = this.data.watchPoints(
       (list) => {
         this.semua = list;
@@ -61,6 +64,7 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.berhenti?.();
     this.berhentiStempel?.();
     this.berhentiFoto?.();
+    this.berhentiAdminRole?.unsubscribe();
   }
 
   bukaDetail(w: Wisata) {

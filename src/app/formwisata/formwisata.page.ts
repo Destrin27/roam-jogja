@@ -1,7 +1,8 @@
-import { ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AlertController, NavController } from '@ionic/angular';
 import { Unsubscribe } from 'firebase/database';
+import { Subscription } from 'rxjs';
 import * as L from 'leaflet';
 import { DataService, FotoTempat } from '../data.service';
 import { GeocodingService, LocationSearchResult } from '../geocoding.service';
@@ -22,7 +23,7 @@ interface FotoDraft {
   styleUrls: ['./formwisata.page.scss'],
   standalone: false,
 })
-export class FormwisataPage implements OnDestroy {
+export class FormwisataPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private navCtrl = inject(NavController);
   private alertCtrl = inject(AlertController);
@@ -34,6 +35,8 @@ export class FormwisataPage implements OnDestroy {
   kategori = KATEGORI;
   form: Wisata = { name: '', coordinates: '', category: 'budaya', description: '', rating: 0 };
   formReady = false;
+  isAdmin = false;
+  defaultCollection = false;
   locationQuery = '';
   locationResults: LocationSearchResult[] = [];
   locationLoading = false;
@@ -51,6 +54,7 @@ export class FormwisataPage implements OnDestroy {
   private locationController?: AbortController;
   private locationRequest = 0;
   private stopPhotos?: Unsubscribe;
+  private stopAdminRole?: Subscription;
   private originalPhotoIds = new Set<string>();
   private originalCaptions = new Map<string, string>();
   private removedPhotoIds = new Set<string>();
@@ -59,6 +63,14 @@ export class FormwisataPage implements OnDestroy {
   get edit() { return !!this.key; }
   get latitude(): string { return parseKoordinat(this.form.coordinates)?.[0].toFixed(6) ?? ''; }
   get longitude(): string { return parseKoordinat(this.form.coordinates)?.[1].toFixed(6) ?? ''; }
+
+  ngOnInit() {
+    this.stopAdminRole = this.data.adminRole$.subscribe((isAdmin) => {
+      this.isAdmin = isAdmin;
+      if (!isAdmin) this.defaultCollection = false;
+      this.changeDetector.markForCheck();
+    });
+  }
 
   async ionViewDidEnter() {
     this.batalkanPencarian();
@@ -72,6 +84,7 @@ export class FormwisataPage implements OnDestroy {
     this.originalCaptions.clear();
     this.removedPhotoIds.clear();
     this.formReady = false;
+    this.defaultCollection = false;
     this.locationQuery = '';
     this.locationResults = [];
     this.locationLoading = false;
@@ -83,7 +96,7 @@ export class FormwisataPage implements OnDestroy {
     if (this.key) {
       try {
         const p = await this.data.getPoint(this.key);
-        if (!p || !this.data.canManagePoint(p)) {
+        if (!p || !(await this.data.canManagePointAsync(p))) {
           await this.pesan('Destinasi bawaan atau destinasi akun lain tidak dapat diubah.');
           await this.navCtrl.navigateBack(
             this.route.snapshot.queryParamMap.get('returnTo') === 'jelajah' ? '/tabs/tab1' : '/tabs/maps'
@@ -113,6 +126,7 @@ export class FormwisataPage implements OnDestroy {
   ngOnDestroy() {
     this.batalkanPencarian();
     this.stopPhotos?.();
+    this.stopAdminRole?.unsubscribe();
     this.map?.remove();
   }
 
@@ -334,7 +348,9 @@ export class FormwisataPage implements OnDestroy {
       if (this.key) {
         await this.data.updatePoint(this.key, payload);
       } else {
-        const saved = await this.data.savePoint(payload);
+        const saved = this.defaultCollection
+          ? await this.data.saveDefaultPoint(payload)
+          : await this.data.savePoint(payload);
         if (!saved.key) throw new Error('ID tempat tidak dapat dibuat.');
         this.key = saved.key;
       }

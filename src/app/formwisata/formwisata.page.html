@@ -64,6 +64,14 @@
                     [autoGrow]="true" rows="3" maxlength="240" [counter]="true"></ion-textarea>
     </ion-item>
 
+    @if (isAdmin && !edit) {
+      <ion-item lines="none">
+        <ion-toggle [(ngModel)]="defaultCollection" labelPlacement="start" justify="space-between">
+          Simpan sebagai destinasi bawaan
+        </ion-toggle>
+      </ion-item>
+    }
+
     <ion-grid class="ion-no-padding">
       <ion-row>
         <ion-col size="6">

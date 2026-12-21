@@ -392,6 +392,10 @@ ion-content.jelajah-page {
     grid-column: 2; display: flex; align-items: center; justify-content: space-between;
     gap: 6px; padding-top: 4px;
   }
+  .tempat-actions {
+    grid-column: 2; display: flex; align-items: center; gap: 4px;
+    ion-button { min-height: 28px; margin: 0; font-size: 0.7rem; }
+  }
   .status { display: inline-flex; align-items: center; gap: 4px; font-size: 0.66rem; }
   .status.sudah { color: var(--ion-color-primary); font-weight: 700; }
   .status.sudah ion-icon { font-size: 14px; }

@@ -3,12 +3,19 @@
     "points": {
       "default": {
         ".read": "auth != null",
-        ".write": false,
+        ".write": "auth != null && auth.token.admin === true",
         "$placeKey": {
           ".validate": "newData.hasChildren(['name', 'coordinates', 'category'])",
           "cover": {
             ".validate": "newData.isString() && newData.val().length < 150000"
           }
+        }
+      },
+      "defaultMeta": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.admin === true",
+        "initialized": {
+          ".validate": "newData.isBoolean()"
         }
       },
       "users": {
@@ -31,7 +38,7 @@
     "photos": {
       "default": {
         ".read": "auth != null",
-        ".write": false
+        ".write": "auth != null && auth.token.admin === true"
       },
       "users": {
         "$uid": {

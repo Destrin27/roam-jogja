@@ -63,6 +63,7 @@ export class MapsPage implements OnDestroy {
   private berhentiFoto?: () => void;
   private berhentiRute?: Subscription;
   private berhentiTombolKembali?: Subscription;
+  private berhentiAdminRole?: Subscription;
   private stamps: Record<string, number> = {};
   private ruteKeys: string[] = [];
   rencana: PlanData = { days: [] };
@@ -83,6 +84,11 @@ export class MapsPage implements OnDestroy {
   // Halaman tab di-cache oleh Ionic, jadi peta hanya dibuat saat pertama kali masuk.
   ionViewDidEnter() {
     this.petaAktif = true;
+    if (!this.berhentiAdminRole) {
+      this.berhentiAdminRole = this.data.adminRole$.subscribe(() =>
+        this.jalankanDiAngular(() => this.changeDetector.markForCheck())
+      );
+    }
     this.pasangPenangananTombolKembali();
     if (!this.map) {
       this.buatPeta();
@@ -118,6 +124,7 @@ export class MapsPage implements OnDestroy {
     this.berhentiFoto?.();
     this.berhentiRute?.unsubscribe();
     this.berhentiTombolKembali?.unsubscribe();
+    this.berhentiAdminRole?.unsubscribe();
     if (this.detailCloseTimer) clearTimeout(this.detailCloseTimer);
     this.resolveDetailClose?.();
     this.lapisanRute.clearLayers();

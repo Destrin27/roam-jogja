@@ -124,6 +124,16 @@
           <span class="status belum">Belum dikunjungi</span>
         }
       </div>
+      @if (canManage(w)) {
+        <div class="tempat-actions" (click)="$event.stopPropagation()">
+          <ion-button fill="clear" size="small" (click)="ubah(w)">
+            <ion-icon slot="start" name="create-outline"></ion-icon>Edit
+          </ion-button>
+          <ion-button fill="clear" color="danger" size="small" (click)="hapus(w)">
+            <ion-icon slot="start" name="trash-outline"></ion-icon>Hapus
+          </ion-button>
+        </div>
+      }
     </article>
 
     <div class="kosong" *ngIf="!loading && semua.length === 0">
