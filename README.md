@@ -1,3 +1,5 @@
+# ROAM JOGJA – EXPLORE YOGYAKARTA
+
 <div align="center">
   <img src="src/assets/logo-lencana.svg" alt="Logo Roam Jogja" width="160">
   <h1>ROAM JOGJA</h1>
@@ -133,8 +135,6 @@ Data lama di `points/{placeKey}` tidak memiliki informasi pemilik, sehingga tida
 
 ## 6. Tangkapan Layar
 
-Screenshot lama berikut tetap dipertahankan.
-
 ### Alur masuk dan jelajah
 
 | Splash screen | Login | Jelajah |
@@ -153,13 +153,11 @@ Screenshot lama berikut tetap dipertahankan.
 |---|---|
 | ![Halaman perencanaan perjalanan wisata](docs/rencana.png) | ![Halaman profil penjelajah](docs/profil.png) |
 
-### Rute perjalanan mengikuti jaringan jalan
+### Rute perjalanan dan pencarian lokasi
 
-![Rute perjalanan mengikuti jaringan jalan](docs/rute-perjalanan.png)
-
-### Pencarian lokasi destinasi
-
-![Pencarian lokasi destinasi](docs/pencarian-lokasi.png)
+| Rute perjalanan mengikuti jaringan jalan | Pencarian lokasi destinasi |
+|---|---|
+| ![Rute perjalanan mengikuti jaringan jalan](docs/rute-perjalanan.png) | ![Pencarian lokasi destinasi](docs/pencarian-lokasi.png) |
 
 ## 7. Identitas Pengembang
 
