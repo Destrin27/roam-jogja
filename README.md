@@ -116,13 +116,7 @@ Aturan akses berada di [`database.rules.json`](database.rules.json). UID Firebas
 
 Aktifkan provider **Google** dan **Email/Password** di Firebase Console → Authentication → Sign-in method. Tambahkan `localhost` dan `roam-jogja.web.app` ke Authorized domains, serta konfigurasi template verifikasi email dan reset kata sandi. Pendaftaran email/password mengirim tautan verifikasi dan tidak memberikan akses aplikasi sebelum alamat email diverifikasi. Pengguna Google memakai identitas Firebase hasil sign-in Google; tidak ada password yang disimpan di Realtime Database.
 
-Role `ADMIN` tidak ditentukan dari alamat email di aplikasi. Aplikasi hanya mempercayai custom claim Firebase Authentication `admin: true`; tanpa claim tersebut akun adalah `USER`. Rules di [`database.rules.json`](database.rules.json) mewajibkan claim tersebut untuk menulis data default. Untuk menetapkan satu-satunya admin, gunakan Admin SDK dari lingkungan tepercaya dengan kredensial Application Default Credentials yang memiliki hak mengelola Firebase Authentication:
-
-1. Pastikan akun Google `destrinrahmadani@gmail.com` sudah pernah masuk dan alamatnya terverifikasi di Firebase Authentication.
-2. Dari folder `admin-tools`, jalankan `npm install`, lalu atur `FIREBASE_PROJECT_ID` ke project Firebase yang benar.
-3. Autentikasikan lingkungan tepercaya (misalnya `gcloud auth application-default login`) lalu jalankan `npm run provision-admin`.
-
-Skrip memverifikasi email, status verifikasi, dan provider Google sebelum memberi claim; skrip juga menghapus claim `admin` dari akun lain tanpa mengubah custom claim mereka yang lain. Setelah claim diterbitkan, pengguna perlu masuk ulang atau memperbarui token ID agar perubahan role terbaca. Jangan menaruh kredensial Admin SDK di aplikasi web atau repository. Terapkan aturan database dengan `firebase deploy --only database`; perubahan frontend saja tidak mengubah rules yang sedang aktif di Firebase.
+Hak edit dan hapus data default dibatasi langsung oleh Realtime Database Rules untuk akun Google terverifikasi `destrinrahmadani@gmail.com`. Pengecekan menggunakan email dan provider Google pada token Firebase; tidak memerlukan custom claim, skrip provisioning, Cloud Functions, Google Cloud CLI, atau paket Blaze. Setelah mengubah rules, terapkan dengan `firebase deploy --only database`. Di localhost, gunakan **Masuk dengan Google** menggunakan akun tersebut. Jangan menaruh kredensial Admin SDK di aplikasi web atau repository.
 
 Foto sampul dan dokumentasi diproses di browser lalu disimpan sebagai string data URL di Realtime Database; aplikasi tidak menggunakan Firebase Storage. Rekaman dokumentasi foto menyimpan data, keterangan, UID pengunggah, dan waktu pembuatan.
 

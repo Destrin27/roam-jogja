@@ -3,7 +3,7 @@
     "points": {
       "default": {
         ".read": "auth != null && auth.token.email_verified === true",
-        ".write": "auth != null && auth.token.email_verified === true && auth.token.admin === true",
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'destrinrahmadani@gmail.com' && auth.token.firebase.sign_in_provider === 'google.com'",
         "$placeKey": {
           ".validate": "newData.hasChildren(['name', 'coordinates', 'category']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60 && newData.child('coordinates').isString() && newData.child('category').isString() && newData.child('category').val().matches(/^(budaya|terbuka|belanja|kuliner|edukasi)$/) && (!newData.child('description').exists() || (newData.child('description').isString() && newData.child('description').val().length <= 240)) && (!newData.child('address').exists() || (newData.child('address').isString() && newData.child('address').val().length <= 160)) && (!newData.child('rating').exists() || (newData.child('rating').isNumber() && newData.child('rating').val() >= 0 && newData.child('rating').val() <= 5))",
           "cover": {
@@ -13,7 +13,7 @@
       },
       "defaultMeta": {
         ".read": "auth != null && auth.token.email_verified === true",
-        ".write": "auth != null && auth.token.email_verified === true && auth.token.admin === true",
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'destrinrahmadani@gmail.com' && auth.token.firebase.sign_in_provider === 'google.com'",
         "initialized": {
           ".validate": "newData.isBoolean()"
         }
@@ -38,7 +38,7 @@
     "photos": {
       "default": {
         ".read": "auth != null && auth.token.email_verified === true",
-        ".write": "auth != null && auth.token.email_verified === true && auth.token.admin === true"
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'destrinrahmadani@gmail.com' && auth.token.firebase.sign_in_provider === 'google.com'"
       },
       "users": {
         "$uid": {

@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { getIdTokenResult, onAuthStateChanged } from 'firebase/auth';
+import { getIdTokenResult, onIdTokenChanged } from 'firebase/auth';
 import { ref, push, onValue, remove, get, update, set, runTransaction, Unsubscribe } from 'firebase/database';
+import { hasConfiguredAdminAccess } from './admin-identity';
 import { auth, database } from './firebase.service';
 import { Wisata } from './wisata.model';
 import { SEED_WISATA } from './seed-data';
@@ -49,20 +50,22 @@ export class DataService {
   readonly adminRole$ = this.adminRole.asObservable();
 
   constructor() {
-    onAuthStateChanged(auth, (user) => {
+    onIdTokenChanged(auth, (user) => {
       this.adminUid = null;
       this.adminRole.next(false);
       if (!user?.emailVerified) return;
 
       const uid = user.uid;
-      void getIdTokenResult(user, true).then(
+      void getIdTokenResult(user).then(
         (token) => {
           if (auth.currentUser?.uid !== uid) return;
-          this.adminUid = token.claims['admin'] === true ? uid : null;
+          this.adminUid = hasConfiguredAdminAccess(user.email, user.emailVerified, token.claims) ? uid : null;
           this.adminRole.next(this.adminUid !== null);
         },
         (error: unknown) => {
           if (auth.currentUser?.uid !== uid) return;
+          this.adminUid = null;
+          this.adminRole.next(false);
           console.error('Klaim admin Firebase tidak dapat diverifikasi.', error);
         }
       );
@@ -155,7 +158,9 @@ export class DataService {
   private async verifikasiAdmin(): Promise<string> {
     const user = this.verifiedUser();
     const token = await getIdTokenResult(user, true);
-    if (token.claims['admin'] !== true) throw new Error('Akses admin tidak diizinkan.');
+    if (!hasConfiguredAdminAccess(user.email, user.emailVerified, token.claims)) {
+      throw new Error('Akses admin tidak diizinkan.');
+    }
     this.adminUid = user.uid;
     this.adminRole.next(true);
     return user.uid;
@@ -190,7 +195,8 @@ export class DataService {
     if (!location) return false;
     const uid = user.uid;
     if (location.source === 'user') return location.uid === uid;
-    const isAdmin = (await getIdTokenResult(user, true)).claims['admin'] === true;
+    const token = await getIdTokenResult(user, true);
+    const isAdmin = hasConfiguredAdminAccess(user.email, user.emailVerified, token.claims);
     if (auth.currentUser?.uid === uid) {
       this.adminUid = isAdmin ? uid : null;
       this.adminRole.next(isAdmin);
