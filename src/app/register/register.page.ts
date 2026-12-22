@@ -1,5 +1,4 @@
-import { Component, inject } from '@angular/core';
-import { NavController } from '@ionic/angular';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { AuthService } from '../auth.service';
 
 @Component({
@@ -14,12 +13,14 @@ export class RegisterPage {
   confirmPassword = '';
   memuat = false;
   errorMessage = '';
+  successMessage = '';
 
-  private navCtrl = inject(NavController);
   private authService = inject(AuthService);
+  private changeDetector = inject(ChangeDetectorRef);
 
   async register() {
     this.errorMessage = '';
+    this.successMessage = '';
     if (!this.email || !this.password) {
       return this.tampilkanError('Email dan kata sandi wajib diisi.');
     }
@@ -29,14 +30,19 @@ export class RegisterPage {
     this.memuat = true;
     try {
       await this.authService.register(this.email.trim(), this.password);
-      // Firebase langsung login setelah daftar, jadi masuk saja ke aplikasi
-      this.navCtrl.navigateRoot('/tabs/tab1');
+      this.password = '';
+      this.confirmPassword = '';
+      this.successMessage = 'Akun berhasil dibuat. Buka tautan verifikasi di email sebelum masuk.';
     } catch (e) {
       await this.tampilkanError(AuthService.pesan(e));
     } finally {
       this.memuat = false;
+      this.changeDetector.markForCheck();
     }
   }
 
-  private tampilkanError(message: string) { this.errorMessage = message; }
+  private tampilkanError(message: string) {
+    this.errorMessage = message;
+    this.changeDetector.markForCheck();
+  }
 }

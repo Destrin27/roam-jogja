@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 import { AlertController, NavController, ToastController } from '@ionic/angular';
 import { onAuthStateChanged } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { AuthService } from '../auth.service';
 import { DataService, ProfilData, ProfilInput } from '../data.service';
 import { auth } from '../firebase.service';
@@ -8,6 +9,7 @@ import { PengaturanService } from '../pengaturan.service';
 import { StempelService } from '../stempel.service';
 import { RADIUS_STEMPEL } from '../geo';
 import { Wisata, pangkat } from '../wisata.model';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-tab3',
@@ -27,6 +29,8 @@ export class Tab3Page implements OnInit, OnDestroy {
   pengaturan = inject(PengaturanService);
 
   email = '-';
+  accountUser: User | null = null;
+  isAdmin = false;
   radius = RADIUS_STEMPEL;
   tempat: Wisata[] = [];
   stamps: Record<string, number> = {};
@@ -41,11 +45,16 @@ export class Tab3Page implements OnInit, OnDestroy {
   private berhentiStempel?: () => void;
   private berhentiProfil?: () => void;
   private berhentiAuth?: () => void;
+  private berhentiAdminRole?: Subscription;
 
   ngOnInit() {
     this.berhenti = this.data.watchPoints((l) => this.zone.run(() => { this.tempat = l; }));
+    this.berhentiAdminRole = this.data.adminRole$.subscribe((isAdmin) => {
+      this.isAdmin = isAdmin;
+      this.changeDetector.markForCheck();
+    });
     this.berhentiAuth = onAuthStateChanged(auth, (user) => {
-      this.zone.run(() => this.gantiAkun(user?.uid ?? null, user?.email ?? '-'));
+      this.zone.run(() => this.gantiAkun(user));
     });
   }
 
@@ -54,14 +63,17 @@ export class Tab3Page implements OnInit, OnDestroy {
     this.berhentiStempel?.();
     this.berhentiProfil?.();
     this.berhentiAuth?.();
+    this.berhentiAdminRole?.unsubscribe();
   }
 
   private draftKosong() {
     return { nama: '', asal: '', status: '', statusLainnya: '', instansi: '', bio: '' };
   }
 
-  private gantiAkun(uid: string | null, email: string) {
-    this.email = email;
+  private gantiAkun(user: User | null) {
+    const uid = user?.uid ?? null;
+    this.accountUser = user;
+    this.email = user?.email ?? '-';
     if (uid === this.accountUid) return;
 
     this.berhentiProfil?.();
@@ -191,7 +203,6 @@ export class Tab3Page implements OnInit, OnDestroy {
 
   async keluar() {
     await this.authService.logout();
-    this.gantiAkun(null, '-');
     await this.navCtrl.navigateRoot('/login');
   }
 

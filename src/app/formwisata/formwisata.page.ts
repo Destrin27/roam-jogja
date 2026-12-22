@@ -33,7 +33,7 @@ export class FormwisataPage implements OnInit, OnDestroy {
 
   key = '';
   kategori = KATEGORI;
-  form: Wisata = { name: '', coordinates: '', category: 'budaya', description: '', rating: 0 };
+  form: Wisata = { name: '', coordinates: '', category: 'budaya', description: '', address: '', rating: 0 };
   formReady = false;
   isAdmin = false;
   defaultCollection = false;
@@ -103,7 +103,7 @@ export class FormwisataPage implements OnInit, OnDestroy {
           );
           return;
         }
-        this.form = { ...p, rating: p.rating ?? 0 };
+        this.form = { ...p, address: p.address ?? '', rating: p.rating ?? 0 };
         this.currentCover = p.cover ?? null;
         awal = parseKoordinat(p.coordinates) ?? awal;
       } catch {
@@ -116,7 +116,7 @@ export class FormwisataPage implements OnInit, OnDestroy {
         () => { void this.pesan('Foto tempat tidak dapat dimuat.'); }
       );
     } else {
-      this.form = { name: '', coordinates: '', category: 'budaya', description: '', rating: 0 };
+      this.form = { name: '', coordinates: '', category: 'budaya', description: '', address: '', rating: 0 };
       this.setKoordinat(L.latLng(awal[0], awal[1]));
     }
     this.formReady = true;
@@ -139,6 +139,7 @@ export class FormwisataPage implements OnInit, OnDestroy {
     this.locationError = '';
     this.locationLoading = false;
     this.selectedLocationLabel = '';
+    this.form.address = '';
     this.changeDetector.markForCheck();
     if (query.length < 3) return;
 
@@ -180,6 +181,7 @@ export class FormwisataPage implements OnInit, OnDestroy {
     const point = L.latLng(lat, lng);
     this.marker?.setLatLng(point);
     this.setKoordinat(point, true);
+    this.form.address = result.address;
     this.selectedLocationLabel = result.address ? `${result.name} · ${result.address}` : result.name;
     this.map?.flyTo(point, 17, { duration: 0.7 });
     this.changeDetector.markForCheck();
@@ -324,7 +326,10 @@ export class FormwisataPage implements OnInit, OnDestroy {
 
   private setKoordinat(ll: L.LatLng, dariPencarian = false) {
     this.form.coordinates = `${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}`;
-    if (!dariPencarian) this.selectedLocationLabel = '';
+    if (!dariPencarian) {
+      this.selectedLocationLabel = '';
+      this.form.address = '';
+    }
     this.changeDetector.markForCheck();
   }
 
@@ -342,6 +347,7 @@ export class FormwisataPage implements OnInit, OnDestroy {
       coordinates: this.form.coordinates,
       category: this.form.category,
       description: (this.form.description || '').trim(),
+      address: (this.form.address || '').trim(),
       rating: Number(this.form.rating) || 0,
     };
     try {

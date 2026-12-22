@@ -18,6 +18,9 @@
           </ion-input>
         </ion-item>
 
+        @if (successMessage) {
+          <p class="form-success" role="status">{{ successMessage }}</p>
+        }
         @if (errorMessage) {
           <p class="form-error" role="alert">{{ errorMessage }}</p>
         }
@@ -25,6 +28,12 @@
         <ion-button expand="block" color="primary" [disabled]="memuat" (click)="login()">
           <ion-spinner *ngIf="memuat" name="dots"></ion-spinner>
           <span *ngIf="!memuat">Masuk</span>
+        </ion-button>
+        <ion-button expand="block" fill="outline" [disabled]="memuat" (click)="loginGoogle()">
+          Masuk dengan Google
+        </ion-button>
+        <ion-button expand="block" fill="clear" [disabled]="memuat" (click)="lupaPassword()">
+          Lupa kata sandi?
         </ion-button>
         <ion-button expand="block" fill="clear" routerLink="/register">Belum punya akun? Daftar</ion-button>
       </ion-card-content>

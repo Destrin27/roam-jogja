@@ -64,6 +64,11 @@
                     [autoGrow]="true" rows="3" maxlength="240" [counter]="true"></ion-textarea>
     </ion-item>
 
+    <ion-item>
+      <ion-input label="Alamat / informasi lokasi" labelPlacement="floating" [(ngModel)]="form.address"
+                 maxlength="160"></ion-input>
+    </ion-item>
+
     @if (isAdmin && !edit) {
       <ion-item lines="none">
         <ion-toggle [(ngModel)]="defaultCollection" labelPlacement="start" justify="space-between">

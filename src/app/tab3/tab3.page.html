@@ -11,6 +11,19 @@
     <ion-card-content *ngIf="loadingProfile" class="profile-loading">
       Memuat profil...
     </ion-card-content>
+    <ion-card-content class="account-identity" *ngIf="accountUser">
+      <ion-avatar>
+        <img *ngIf="accountUser.photoURL; else avatarFallback" [src]="accountUser.photoURL" alt="Foto profil">
+        <ng-template #avatarFallback>
+          <div class="avatar-fallback">{{ (accountUser.displayName || accountUser.email || 'U').charAt(0) | uppercase }}</div>
+        </ng-template>
+      </ion-avatar>
+      <div class="account-name">
+        <strong>{{ profile?.nama || accountUser.displayName || 'Pengguna Roam Jogja' }}</strong>
+        <span>{{ accountUser.email }}</span>
+        <ion-badge color="tertiary">{{ isAdmin ? 'ADMIN' : 'USER' }}</ion-badge>
+      </div>
+    </ion-card-content>
     <ion-card-content *ngIf="!loadingProfile && profile as p" class="profile-fields">
       <div><span>Nama lengkap</span><strong>{{ p.nama }}</strong></div>
       <div><span>Asal daerah</span><strong>{{ p.asal }}</strong></div>
@@ -54,7 +67,7 @@
   <ion-card>
     <ion-card-header><ion-card-subtitle>Akun</ion-card-subtitle></ion-card-header>
     <ion-card-content>
-      Masuk sebagai {{ email }}
+      {{ accountUser?.displayName || accountUser?.email || email }}
       <ion-button expand="block" fill="outline" color="danger" class="keluar" (click)="keluar()">Keluar</ion-button>
     </ion-card-content>
   </ion-card>

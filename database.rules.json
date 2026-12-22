@@ -2,28 +2,28 @@
   "rules": {
     "points": {
       "default": {
-        ".read": "auth != null",
-        ".write": "auth != null && auth.token.admin === true",
+        ".read": "auth != null && auth.token.email_verified === true",
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.admin === true",
         "$placeKey": {
-          ".validate": "newData.hasChildren(['name', 'coordinates', 'category'])",
+          ".validate": "newData.hasChildren(['name', 'coordinates', 'category']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60 && newData.child('coordinates').isString() && newData.child('category').isString() && newData.child('category').val().matches(/^(budaya|terbuka|belanja|kuliner|edukasi)$/) && (!newData.child('description').exists() || (newData.child('description').isString() && newData.child('description').val().length <= 240)) && (!newData.child('address').exists() || (newData.child('address').isString() && newData.child('address').val().length <= 160)) && (!newData.child('rating').exists() || (newData.child('rating').isNumber() && newData.child('rating').val() >= 0 && newData.child('rating').val() <= 5))",
           "cover": {
             ".validate": "newData.isString() && newData.val().length < 150000"
           }
         }
       },
       "defaultMeta": {
-        ".read": "auth != null",
-        ".write": "auth != null && auth.token.admin === true",
+        ".read": "auth != null && auth.token.email_verified === true",
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.admin === true",
         "initialized": {
           ".validate": "newData.isBoolean()"
         }
       },
       "users": {
         "$uid": {
-          ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && auth.uid === $uid",
+          ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
           "$placeKey": {
-            ".validate": "newData.hasChildren(['name', 'coordinates', 'category'])",
+            ".validate": "newData.hasChildren(['name', 'coordinates', 'category']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60 && newData.child('coordinates').isString() && newData.child('category').isString() && newData.child('category').val().matches(/^(budaya|terbuka|belanja|kuliner|edukasi)$/) && (!newData.child('description').exists() || (newData.child('description').isString() && newData.child('description').val().length <= 240)) && (!newData.child('address').exists() || (newData.child('address').isString() && newData.child('address').val().length <= 160)) && (!newData.child('rating').exists() || (newData.child('rating').isNumber() && newData.child('rating').val() >= 0 && newData.child('rating').val() <= 5))",
             "cover": {
               ".validate": "newData.isString() && newData.val().length < 150000"
             }
@@ -37,13 +37,13 @@
     },
     "photos": {
       "default": {
-        ".read": "auth != null",
-        ".write": "auth != null && auth.token.admin === true"
+        ".read": "auth != null && auth.token.email_verified === true",
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.admin === true"
       },
       "users": {
         "$uid": {
-          ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && auth.uid === $uid",
+          ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
           "$placeKey": {
             "$photoId": {
               ".validate": "newData.hasChildren(['data', 'caption', 'uid', 'createdAt']) && newData.child('data').isString() && newData.child('data').val().length < 400000 && newData.child('uid').val() === auth.uid"
@@ -58,20 +58,30 @@
     },
     "stamps": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid"
+        ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+        ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid"
       }
     },
     "plans": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid"
+        ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+        ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid"
       }
     },
     "profiles": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid"
+        ".read": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+        ".write": "auth != null && auth.token.email_verified === true && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['nama', 'asal', 'status', 'instansi', 'bio', 'updatedAt']) && newData.child('nama').isString() && newData.child('asal').isString() && newData.child('status').isString() && newData.child('instansi').isString() && newData.child('bio').isString() && newData.child('updatedAt').isNumber()",
+        "nama": { ".validate": "newData.isString()" },
+        "asal": { ".validate": "newData.isString()" },
+        "status": { ".validate": "newData.isString()" },
+        "instansi": { ".validate": "newData.isString()" },
+        "bio": { ".validate": "newData.isString()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }

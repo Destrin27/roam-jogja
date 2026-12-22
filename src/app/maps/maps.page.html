@@ -124,6 +124,7 @@
           <h2>{{ w.name }}</h2>
           <span class="sheet-distance">{{ jarakTampilan(w) }}</span>
         </div>
+        <p *ngIf="w.address">{{ w.address }}</p>
         <p class="sheet-coordinates">{{ w.coordinates }}</p>
         <section class="detail-documents" aria-label="Dokumentasi tempat">
           <h3>Dokumentasi ({{ fotoTempat.length }})</h3>

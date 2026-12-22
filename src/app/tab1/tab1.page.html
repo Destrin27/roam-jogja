@@ -103,6 +103,7 @@
       <div class="isi">
         <h2>{{ w.name }}</h2>
         <p>{{ w.description }}</p>
+        <p *ngIf="w.address">{{ w.address }}</p>
         <div class="baris-meta">
           <span class="kategori">{{ label(w.category) }}</span>
           <span *ngIf="w.rating" class="rating">{{ w.rating }}/5</span>
@@ -171,6 +172,7 @@
         <span class="lencana" [style.--aksen]="warna(w.category)">{{ label(w.category) }}</span>
         <h2>{{ w.name }}</h2>
         <p>{{ w.description }}</p>
+        <p *ngIf="w.address">{{ w.address }}</p>
         <p class="koordinat">{{ w.coordinates }}</p>
         <section class="detail-documents" aria-label="Dokumentasi tempat">
           <h3>Dokumentasi ({{ fotoTempat.length }})</h3>

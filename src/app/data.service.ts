@@ -52,7 +52,7 @@ export class DataService {
     onAuthStateChanged(auth, (user) => {
       this.adminUid = null;
       this.adminRole.next(false);
-      if (!user) return;
+      if (!user?.emailVerified) return;
 
       const uid = user.uid;
       void getIdTokenResult(user, true).then(
@@ -69,12 +69,27 @@ export class DataService {
     });
   }
 
+  private verifiedUser() {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      throw new Error('Masuk dengan akun yang emailnya sudah diverifikasi.');
+    }
+    return user;
+  }
+
+  private verifyUid(uid: string): void {
+    if (this.verifiedUser().uid !== uid) {
+      throw new Error('Data hanya dapat diakses oleh akun pemiliknya.');
+    }
+  }
+
   private bersihkan(p: Wisata) {
     return {
       name: p.name,
       coordinates: p.coordinates,
       category: p.category,
       description: p.description ?? '',
+      address: p.address ?? '',
       rating: p.rating ?? 0,
     };
   }
@@ -138,8 +153,7 @@ export class DataService {
   }
 
   private async verifikasiAdmin(): Promise<string> {
-    const user = auth.currentUser;
-    if (!user) throw new Error('Pengguna belum login.');
+    const user = this.verifiedUser();
     const token = await getIdTokenResult(user, true);
     if (token.claims['admin'] !== true) throw new Error('Akses admin tidak diizinkan.');
     this.adminUid = user.uid;
@@ -162,7 +176,8 @@ export class DataService {
   }
 
   canManagePoint(place: Wisata): boolean {
-    const uid = auth.currentUser?.uid;
+    const user = auth.currentUser;
+    const uid = user?.emailVerified ? user.uid : undefined;
     const location = place.key ? this.lokasi(place.key) : null;
     if (!uid || !location) return false;
     return location.source === 'user' ? location.uid === uid : this.adminUid === uid;
@@ -170,8 +185,9 @@ export class DataService {
 
   async canManagePointAsync(place: Wisata): Promise<boolean> {
     const user = auth.currentUser;
+    if (!user?.emailVerified) return false;
     const location = place.key ? this.lokasi(place.key) : null;
-    if (!user || !location) return false;
+    if (!location) return false;
     const uid = user.uid;
     if (location.source === 'user') return location.uid === uid;
     const isAdmin = (await getIdTokenResult(user, true)).claims['admin'] === true;
@@ -184,8 +200,8 @@ export class DataService {
 
   private ownedLocation(key: string): LokasiTempat {
     const location = this.lokasi(key);
-    if (!location || location.source !== 'user' || !auth.currentUser?.uid ||
-        location.uid !== auth.currentUser.uid) {
+    const user = this.verifiedUser();
+    if (!location || location.source !== 'user' || location.uid !== user.uid) {
       throw new Error('Destinasi bukan milik akun yang sedang login.');
     }
     return location;
@@ -201,8 +217,7 @@ export class DataService {
 
   // CREATE
   async savePoint(point: Wisata): Promise<{ key: string }> {
-    const uid = auth.currentUser?.uid;
-    if (!uid) throw new Error('Pengguna belum login.');
+    const uid = this.verifiedUser().uid;
     const pointRef = push(ref(database, `points/users/${uid}`));
     if (!pointRef.key) throw new Error('ID tempat tidak dapat dibuat.');
     await set(pointRef, this.bersihkan(point));
@@ -220,9 +235,10 @@ export class DataService {
 
   // READ (satu data)
   async getPoint(key: string): Promise<Wisata | null> {
+    const user = this.verifiedUser();
     const location = this.lokasi(key);
     if (!location) return null;
-    if (location.source === 'user' && location.uid !== auth.currentUser?.uid) return null;
+    if (location.source === 'user' && location.uid !== user.uid) return null;
     const snap = await get(ref(database, this.pathPoint(location)));
     if (snap.exists()) {
       return {
@@ -243,9 +259,11 @@ export class DataService {
 
   // READ (realtime): callback dipanggil setiap data di Firebase berubah
   watchPoints(onData: (list: Wisata[]) => void, onError?: (e: Error) => void): Unsubscribe {
-    const uid = auth.currentUser?.uid;
-    if (!uid) {
-      onError?.(new Error('Pengguna belum login.'));
+    let uid: string;
+    try {
+      uid = this.verifiedUser().uid;
+    } catch (error) {
+      onError?.(error instanceof Error ? error : new Error('Akun tidak dapat diverifikasi.'));
       return () => undefined;
     }
 
@@ -310,7 +328,8 @@ export class DataService {
 
   watchPhotos(place: Wisata, onData: (photos: FotoTempat[]) => void, onError?: (e: Error) => void): Unsubscribe {
     const location = place.key ? this.lokasi(place.key) : null;
-    if (!location || (location.source === 'user' && location.uid !== auth.currentUser?.uid)) {
+    const user = auth.currentUser;
+    if (!user?.emailVerified || !location || (location.source === 'user' && location.uid !== user.uid)) {
       onError?.(new Error('Foto destinasi tidak dapat diakses.'));
       return () => undefined;
     }
@@ -328,8 +347,7 @@ export class DataService {
   }
 
   async savePhoto(placeKey: string, data: string, caption: string): Promise<FotoTempat> {
-    const uid = auth.currentUser?.uid;
-    if (!uid) throw new Error('Pengguna belum login.');
+    const uid = this.verifiedUser().uid;
     if (data.length >= 400000) throw new Error('Ukuran data foto melewati batas.');
     const location = await this.managedLocation(placeKey);
     const photoRef = push(ref(database, this.pathFoto(location)));
@@ -357,6 +375,12 @@ export class DataService {
 
   // ---- STEMPEL (disimpan per pengguna: stamps/{uid}/{keyTempat} = waktu cap) ----
   watchStamps(uid: string, onData: (m: Record<string, number>) => void, onError?: (e: Error) => void): Unsubscribe {
+    try {
+      this.verifyUid(uid);
+    } catch (error) {
+      onError?.(error instanceof Error ? error : new Error('Akun tidak dapat diverifikasi.'));
+      return () => undefined;
+    }
     return onValue(
       ref(database, `stamps/${uid}`),
       (snap) => onData((snap.val() || {}) as Record<string, number>),
@@ -365,18 +389,27 @@ export class DataService {
   }
 
   capStempel(uid: string, key: string) {
+    this.verifyUid(uid);
     return set(ref(database, `stamps/${uid}/${key}`), Date.now());
   }
 
   hapusStempel(uid: string, key: string) {
+    this.verifyUid(uid);
     return remove(ref(database, `stamps/${uid}/${key}`));
   }
 
   resetStempel(uid: string) {
+    this.verifyUid(uid);
     return remove(ref(database, `stamps/${uid}`));
   }
 
   watchPlan(uid: string, cb: (plan: PlanData) => void, onError?: (e: Error) => void): Unsubscribe {
+    try {
+      this.verifyUid(uid);
+    } catch (error) {
+      onError?.(error instanceof Error ? error : new Error('Akun tidak dapat diverifikasi.'));
+      return () => undefined;
+    }
     return onValue(
       ref(database, `plans/${uid}`),
       (snap) => {
@@ -395,10 +428,17 @@ export class DataService {
   }
 
   savePlan(uid: string, plan: PlanData) {
+    this.verifyUid(uid);
     return set(ref(database, `plans/${uid}`), plan);
   }
 
   watchProfile(uid: string, cb: (profile: ProfilData | null) => void, onError?: (e: Error) => void): Unsubscribe {
+    try {
+      this.verifyUid(uid);
+    } catch (error) {
+      onError?.(error instanceof Error ? error : new Error('Akun tidak dapat diverifikasi.'));
+      return () => undefined;
+    }
     return onValue(
       ref(database, `profiles/${uid}`),
       (snap) => cb(snap.exists() ? snap.val() as ProfilData : null),
@@ -407,6 +447,7 @@ export class DataService {
   }
 
   saveProfile(uid: string, data: ProfilInput) {
+    this.verifyUid(uid);
     const profile: ProfilData = { ...data, updatedAt: Date.now() };
     return set(ref(database, `profiles/${uid}`), profile).then(() => profile);
   }

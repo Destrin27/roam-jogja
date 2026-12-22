@@ -8,6 +8,7 @@ export interface Wisata {
   coordinates: string; // format "lat,lng", sama seperti di modul praktikum
   category: KategoriId;
   description: string;
+  address?: string;
   rating?: number; // 0 = belum dinilai
   cover?: string;
 }

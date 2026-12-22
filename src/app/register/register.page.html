@@ -25,11 +25,14 @@
           </ion-input>
         </ion-item>
 
+        @if (successMessage) {
+          <p class="form-success" role="status">{{ successMessage }}</p>
+        }
         @if (errorMessage) {
           <p class="form-error" role="alert">{{ errorMessage }}</p>
         }
 
-        <ion-button expand="block" color="primary" [disabled]="memuat" (click)="register()">
+        <ion-button expand="block" color="primary" [disabled]="memuat || !!successMessage" (click)="register()">
           <ion-spinner *ngIf="memuat" name="dots"></ion-spinner>
           <span *ngIf="!memuat">Daftar</span>
         </ion-button>
